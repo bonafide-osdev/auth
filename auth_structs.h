@@ -2,7 +2,7 @@
 #define auth_structs_h
 
 #include "types.h"
-#include "auth.h" // the kernel's, for the messages it sends us
+#include "kernel/auth.h" // the kernel's, for the messages it sends us
 
 // for allocating access to specific ports (on a protocol)
 // probably needs some other stuff but can be easily passed to NET
