@@ -51,11 +51,6 @@ void entry(void) {
 	// do some other stuff (not sure yet)
 	// start a timed thread (to wake up regulary to check if users are still allowed on, maintain pinged connections to other systems)
 
-	// Kill lock - just to test
-	kernel_process p;
-	do { p.kill.num = find_ipc_name("lock"); i_give_up(); }while(p.kill.num.pid == INVALID_PID);
-	send_ipc(kauth, KILL, &p, sizeof(p), NULL, 0);
-			
 	do{
 		thread_num sender;
 		u32 code;
