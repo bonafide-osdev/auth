@@ -21,7 +21,7 @@ struct system *system; // all about the system
 void entry(void) {
 	char * buffer = (char *) malloc(BUFFER_SIZE);
 
-	set_ipc_name("AUTH"); // will trigger kernel to acknowledge us as the master controller
+	set_ipc_name(AUTH); // will trigger kernel to acknowledge us as the master controller
 
 	// setup all the authentication data (also provide fake auth for VFS so that we can get access to all the files)
 	
@@ -43,17 +43,19 @@ void entry(void) {
 	do{
 		thread_num sender;
 		u32 code;
-		struct process *process_ipc;
+		struct kernel_process *process_ipc;
 		receive_ipc(&sender, &code, buffer, BUFFER_SIZE, NULL, 0); // wait for IPC (need IPC bug fixed)
 		switch(code){
 			case 0: printf("error cant do nothing\n");
 				break;
-			case 1: printf("Process add\n"); // probably should be checking the sender here (might not match kernel or the dynamic linker (if we take that route) then were in trouble)
-				process_ipc = (struct process *)buffer;
-				add_process(process_ipc->pid,(u32)sender.pid);
+			case CREATE: //printf("Process add\n"); // probably should be checking the sender here (might not match kernel or the dynamic linker (if we take that route) then were in trouble)
+				if (sender.pid == 0) {
+					process_ipc = (struct kernel_process *)buffer;
+					add_process(process_ipc->pid,(u32)sender.pid);
+				} else printf("Bad sender\n");
 				break;
-			case 2: printf("Process claim...");
-				process_ipc = (struct process *)buffer;
+			case CLAIM: printf("Process claim...");
+				process_ipc = (struct kernel_process *)buffer;
 				if(!claim_process(process_ipc->pid,(u32)sender.pid)){
 					printf("Failed\n");
 					// kill the faking process
@@ -61,9 +63,10 @@ void entry(void) {
 					printf("Succeeded\n");
 				}
 				break;
-			case 3: printf("Login check...");
+			case LOGON: printf("Login check...");
 				printf("can't check login atm\n");
 				break;
+			case DESTROY: //printf("Destroy\n");
 			default: break;
 		}
 		// deal with user request (or VFS or NET or kernel)
