@@ -24,7 +24,7 @@ void entry(void) {
 	// Find out who kauth is
 	while(kauth.pid == INVALID_PID) { kauth = find_ipc_name(KAUTH); yield(); }
 	char * buffer = (char *) malloc(BUFFER_SIZE);
-	struct mount *test_MP = malloc(sizeof(struct mount) + sizeof("/"));
+	struct mount *test_MP = malloc(sizeof(struct mount));
 
 	set_ipc_name(AUTH); // will trigger kernel to acknowledge us as the master controller
 
@@ -41,10 +41,9 @@ void entry(void) {
 	add_user("anonymous");
 
 	test_MP->device = 1 << 4; // 4 bits for partition ignored
-	strcpy(test_MP->dname,"FLOPPY"); // floppy driver
-	strcpy(test_MP->name,"sys"); // sys://
-	strcpy(test_MP->path,"/"); // no path
-	test_MP->path_length = 1; // only 1 char
+	strcpy(test_MP->dname,"DISK-FLOPPY"); // floppy driver
+	strcpy(test_MP->name,"sys"); // :sys:
+	strcpy(test_MP->path,"/sys"); // / sys
 	test_MP->permissions = 1; // read only
 	dprintf("add_MP returned %s \n",add_MP("anonymous",test_MP) ? "true" : "false");
 	free(test_MP); // add_MP keeps its own copy
@@ -98,21 +97,20 @@ void entry(void) {
 				user_mp_t* u_MP = NULL;
 				size_t size = sizeof(user_mp_t);
 				if(MP != NULL){
-					size += MP->path_length + 1;
 					u_MP = (user_mp_t*)malloc(size);
 				}
 				if(u_MP != NULL){
 					u_MP->device = MP->device;
-					u_MP->path_length = MP->path_length;
 					u_MP->permissions = MP->permissions;
 					u_MP->valid = true;
 					memcpy(u_MP->dname,MP->dname,sizeof(u_MP->dname));
-					memcpy(u_MP->path,MP->path,MP->path_length);
-					u_MP->path[MP->path_length] = '\0';
+					memcpy(u_MP->path,MP->path,sizeof(u_MP->path));
+					u_MP->dname[sizeof(u_MP->dname) - 1] = '\0';
+					u_MP->path[sizeof(u_MP->path) - 1] = '\0';
 					send_ipc(sender,AUTH_MP_get,u_MP,size,NULL,0);
 					free(u_MP);
 				}else{ // no such MP (or no memory to answer with it)
-					user_mp_t none;
+					static user_mp_t none; // (3 KiB: not on the stack)
 					memset(&none,0,sizeof(none));
 					none.valid = false;
 					send_ipc(sender,AUTH_MP_get,&none,sizeof(none),NULL,0);

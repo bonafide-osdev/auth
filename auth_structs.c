@@ -2,6 +2,8 @@
 #include "malloc.h"
 #include "string.h"
 #include "types.h"
+#include "diag.h"
+#include "console.h"
 
 #include "auth_structs.h"
 
@@ -99,15 +101,16 @@ bool add_MP(const char *user, const struct mount *MP){
 		return false;
 	}
 
-	// keep a copy, with its path
-	size_t size = sizeof(struct mount) + strlen(MP->path) + 1;
-	struct mount *MP_t = malloc(size);
-	memcpy(MP_t, MP, size);
+	// keep a copy
+	struct mount *MP_t = malloc(sizeof(struct mount));
+	if(MP_t == NULL){
+		return false;
+	}
+	memcpy(MP_t, MP, sizeof(struct mount));
 	
 	owner->mount_c++;
-	owner->mounts = realloc(owner->mounts, sizeof(struct mount *) * owner->mount_c);
+	owner->mounts = realloc(owner->mounts, (sizeof(struct mount *)) * owner->mount_c);
 	owner->mounts[owner->mount_c-1] = MP_t;
-	
 	return true;
 }
 
