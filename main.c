@@ -23,6 +23,7 @@ void entry(void) {
 	// Find out who kauth is
 	while(kauth.pid == INVALID_PID) { kauth = find_ipc_name(KAUTH); i_give_up(); }
 	char * buffer = (char *) malloc(BUFFER_SIZE);
+	struct mount *test_MP = malloc(sizeof(struct mount) + sizeof("/"));
 
 	set_ipc_name(AUTH); // will trigger kernel to acknowledge us as the master controller
 
@@ -37,6 +38,13 @@ void entry(void) {
 	
 	// create the default user (all programs start as anonymous)
 	add_user("anonymous");
+
+	test_MP->device = 1 << 4; // 4 bits for partition ignored
+	strcpy(test_MP->dname,"FLOPPY"); // floppy driver
+	strcpy(test_MP->name,"sys"); // sys://
+	strcpy(test_MP->path,"/"); // no path
+	printf("add_MP returned %s \n",add_MP("anonymous",test_MP) ? "true" : "false");
+	free(test_MP); // add_MP keeps its own copy
 
 	//i_give_up(); // others can start now
 

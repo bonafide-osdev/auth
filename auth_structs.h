@@ -18,12 +18,12 @@ struct ports {
 // each user has thier own independant mount point mapping
 // will need more details
 // need to make it easily passable to VFS on request
-// work with Gali,Jirchey_98 on this
+// work with Gali on this
 struct mount { 
-	u32 driver; // drivers pid
 	u32 device; // device | partition
-	char *name; // name://
-	char *path; // rest of the path on the device/partition
+	char dname[16]; // IPC name of the driver
+	char name[16]; // name://
+	char path[]; // rest of the path on the device/partition
 };
 
 // details of users
@@ -67,4 +67,5 @@ struct process *add_process(u32 pid,u32 owner_s); // adds a process into the sys
 struct process *get_process(u32 pid); // find a process in the system (pid == pid)
 bool claim_process(u32 pid, u32 owner); // check and set if claiment is actualy the claimer
 bool delete_process(u32 pid); // delete the process (returns true if successful)
+bool add_MP(const char *user, const struct mount *MP); // adds a mount to user
 #endif

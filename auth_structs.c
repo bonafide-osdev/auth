@@ -18,7 +18,9 @@ struct user *add_user(const char *name){
 	system->users[i]->name = malloc(sizeof(char)*(strlen(name)+1)); // name is dynamic
 	strcpy(system->users[i]->name,name); // name them what we want
 	system->users[i]->ports_c = 0; // no ports yet
+	system->users[i]->ports = NULL;
 	system->users[i]->mount_c = 0; // no mounts yet
+	system->users[i]->mounts = NULL;
 	return system->users[i];
 }
 
@@ -90,3 +92,21 @@ bool delete_process(u32 pid){
 	free(d_proc);
 	return true;
 }	
+
+bool add_MP(const char *user, const struct mount *MP){
+	struct user *owner = get_user(user);
+	if(owner == NULL){
+		return false;
+	}
+
+	// keep a copy, with its path
+	size_t size = sizeof(struct mount) + strlen(MP->path) + 1;
+	struct mount *MP_t = malloc(size);
+	memcpy(MP_t, MP, size);
+	
+	owner->mount_c++;
+	owner->mounts = realloc(owner->mounts, sizeof(struct mount *) * owner->mount_c);
+	owner->mounts[owner->mount_c-1] = MP_t;
+	
+	return true;
+}
