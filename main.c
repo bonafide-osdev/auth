@@ -17,8 +17,11 @@
 // also the IPC needs to support special interfacing just with auth
 
 struct system *system; // all about the system
+static thread_num kauth = { INVALID_PID, INVALID_TID };
 
 void entry(void) {
+	// Find out who kauth is
+	while(kauth.pid == INVALID_PID) { kauth = find_ipc_name(KAUTH); i_give_up(); }
 	char * buffer = (char *) malloc(BUFFER_SIZE);
 
 	set_ipc_name(AUTH); // will trigger kernel to acknowledge us as the master controller
@@ -40,23 +43,31 @@ void entry(void) {
 	// do some other stuff (not sure yet)
 	// start a timed thread (to wake up regulary to check if users are still allowed on, maintain pinged connections to other systems)
 
+	// Kill lock - just to test
+	kernel_process p;
+	do { p.kill.num = find_ipc_name("lock"); i_give_up(); }while(p.kill.num.pid == INVALID_PID);
+	send_ipc(kauth, KILL, &p, sizeof(p), NULL, 0);
+			
 	do{
 		thread_num sender;
 		u32 code;
-		struct kernel_process *process_ipc;
+		kernel_process *process_ipc;
+		char process_name[16];
+		
 		receive_ipc(&sender, &code, buffer, BUFFER_SIZE, NULL, 0); // wait for IPC (need IPC bug fixed)
 		switch(code){
 			case 0: printf("error cant do nothing\n");
 				break;
 			case CREATE: //printf("Process add\n"); // probably should be checking the sender here (might not match kernel or the dynamic linker (if we take that route) then were in trouble)
 				if (sender.pid == 0) {
-					process_ipc = (struct kernel_process *)buffer;
-					add_process(process_ipc->pid,(u32)sender.pid);
+					process_ipc = (kernel_process *)buffer;
+					add_process(process_ipc->create.pid,(u32)sender.pid);
+					printf("Added process %s\n", process_ipc->create.name);
 				} else printf("Bad sender\n");
 				break;
 			case CLAIM: printf("Process claim...");
-				process_ipc = (struct kernel_process *)buffer;
-				if(!claim_process(process_ipc->pid,(u32)sender.pid)){
+				process_ipc = (kernel_process *)buffer;
+				if(!claim_process(process_ipc->claim.pid,(u32)sender.pid)){
 					printf("Failed\n");
 					// kill the faking process
 				}else{
@@ -66,10 +77,20 @@ void entry(void) {
 			case LOGON: printf("Login check...");
 				printf("can't check login atm\n");
 				break;
-			case DESTROY: printf("Destroy...");
-				process_ipc = (struct kernel_process *)buffer;
+			case DESTROY: 
+				process_ipc = (kernel_process *)buffer;
+				printf("Destroy %s... ", process_ipc->destroy.name);
 				if(sender.pid == 0){
-					if(!delete_process(process_ipc->pid)){
+					thread_num thr = { process_ipc->destroy.pid, 1 };
+					get_thread_name(thr, process_name, 16);
+					if(!delete_process(process_ipc->destroy.pid)){
+// By the way, we might get failed.
+// If the kernel doesn't know who auth is, or auth's message queue is full,
+// it will let the process run anyway and try to send the message again next
+// time it schedules the process.
+// If the process exits quickly before the kernel knows who auth is, it will
+// try to send the destroy message instead and will forget about the create
+// message (could be made to not send any messages in that case, perhaps)
 						printf("Failed\n");
 					}else{
 						printf("Succeeded\n");
