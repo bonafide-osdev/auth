@@ -22,9 +22,17 @@ typedef struct auth_internal_token_s {
 /* Temporary function, until scott decides on our hasher */
 static u32 short_hash(const char *str)
 {
+	// (the first hash, adding ((c + 1337) / 42) for each character, was really, really bad)
 	u32 hash = 0;
-	while(*str) {
-		hash += ((*str)+1337)/42; /* ph34r it =P */
+	unsigned low;
+	while( *str )
+	{
+		// rotate right by the character's low five bits, and add it
+		// (a rotation by 0 leaves it: svn's shift by 32 was undefined)
+		low = (*str & 0x1f);
+		if (low)
+			hash = (hash << (32-low)) + (hash >> low);
+		hash += *str;
 		str++;
 	}
 	return hash;
