@@ -2,6 +2,7 @@
 #define auth_structs_h
 
 #include "types.h"
+#include "auth.h" // lib's, for auth_token_t
 #include "kernel/auth.h" // the kernel's, for the messages it sends us
 
 // for allocating access to specific ports (on a protocol)
@@ -71,4 +72,7 @@ bool claim_process(u32 pid, u32 owner); // check and set if claiment is actualy 
 bool delete_process(u32 pid); // delete the process (returns true if successful)
 bool add_MP(const char *user, const struct mount *MP); // adds a mount to user
 struct mount *get_MP(u32 pid,const char *mount); // find an MP given the process id
+auth_token_t *create_token(thread_num sender, int purpose);
+int use_token(thread_num sender, auth_token_t *token);
+
 #endif

@@ -3,7 +3,7 @@
 #include "string.h"
 #include "diag.h"
 #include "console.h"
-#include <auth.h>
+#include "auth.h"
 
 #include "auth_structs.h"
 
@@ -117,6 +117,19 @@ void entry(void) {
 					none.valid = false;
 					send_ipc(sender,AUTH_MP_get,&none,sizeof(none),NULL,0);
 				}
+				break;
+			case AUTH_TOKEN_create:;
+				auth_token_t *new_token = create_token(sender, *((int *)buffer));
+				if(new_token == NULL) {
+					send_ipc(sender, (u32)-1, NULL, 0, NULL, 0);
+				} else {
+					send_ipc(sender, AUTH_TOKEN_create, new_token, sizeof(auth_token_t), NULL, 0);
+					free(new_token);
+				}
+				break;
+			case AUTH_TOKEN_use:;
+				int tmp = use_token(sender, (auth_token_t *)buffer);
+				send_ipc(sender, AUTH_TOKEN_use, &tmp, sizeof(tmp), NULL, 0);
 				break;
 			default: break;
 		}
