@@ -2,6 +2,7 @@
 #include "malloc.h"
 #include "string.h"
 #include "diag.h"
+#include "console.h"
 
 #include "auth_structs.h"
 
@@ -44,6 +45,7 @@ void entry(void) {
 		u32 code;
 		struct process *process_ipc;
 		receive_ipc(&sender, &code, buffer, BUFFER_SIZE, NULL, 0); // wait for IPC (need IPC bug fixed)
+		grab_console();
 		switch(code){
 			case 0: print("error cant do nothing\n");
 				break;
@@ -65,6 +67,7 @@ void entry(void) {
 				break;
 			default: break;
 		}
+		release_console();
 		// deal with user request (or VFS or NET or kernel)
 		i_give_up(); // delete when IPC ready
 	}while(1);
