@@ -1,8 +1,11 @@
 #include "os.h"
 #include "malloc.h"
 #include "string.h"
+#include "diag.h"
 
 #include "auth_structs.h"
+
+#define BUFFER_SIZE 1024
 
 // Nick you need to tell me what you think of this cause i think its doing what i want but i need the input (espically on exploits,oversights,possible un-implementable things)
 
@@ -15,6 +18,8 @@
 struct system *system; // all about the system
 
 void entry(void) {
+	char * buffer = (char *) malloc(BUFFER_SIZE);
+
 	set_ipc_name("AUTH"); // will trigger kernel to acknowledge us as the master controller
 
 	// setup all the authentication data (also provide fake auth for VFS so that we can get access to all the files)
@@ -35,7 +40,31 @@ void entry(void) {
 	// start a timed thread (to wake up regulary to check if users are still allowed on, maintain pinged connections to other systems)
 
 	do{
-		// wait for IPC (need IPC bug fixed)
+		thread_num sender;
+		u32 code;
+		struct process *process_ipc;
+		receive_ipc(&sender, &code, buffer, BUFFER_SIZE, NULL, 0); // wait for IPC (need IPC bug fixed)
+		switch(code){
+			case 0: print("error cant do nothing\n");
+				break;
+			case 1: print("Process add\n");
+				process_ipc = (struct process *)buffer;
+				add_process(process_ipc->pid,(u32)sender.pid);
+				break;
+			case 2: print("Process claim...");
+				process_ipc = (struct process *)buffer;
+				if(!claim_process(process_ipc->pid,(u32)sender.pid)){
+					print("Failed\n");
+					// kill the faking process
+				}else{
+					print("Succeeded\n");
+				}
+				break;
+			case 3: print("Login check...");
+				print("can't check login atm\n");
+				break;
+			default: break;
+		}
 		// deal with user request (or VFS or NET or kernel)
 		i_give_up(); // delete when IPC ready
 	}while(1);

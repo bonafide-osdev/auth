@@ -1,6 +1,7 @@
 #include "os.h"
 #include "malloc.h"
 #include "string.h"
+#include "types.h"
 
 #include "auth_structs.h"
 
@@ -54,4 +55,18 @@ struct process *get_process(u32 pid){
 		}
 	}
 	return NULL;
+}
+
+bool claim_process(u32 pid, u32 owner){
+	struct process *proc = get_process(pid);
+	struct process *proco = get_process(owner);
+	if(proc != NULL && proco != NULL){
+		if(proc->owner_s == owner){
+			proc->owner = owner;
+			proc->user = proco->user;
+			proc->user->process_c++;
+			return true;
+		}
+	}
+	return false;
 }
