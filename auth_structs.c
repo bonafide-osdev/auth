@@ -110,3 +110,20 @@ bool add_MP(const char *user, const struct mount *MP){
 	
 	return true;
 }
+
+struct mount *get_MP(u32 pid,const char *mount){
+	struct process *proc = get_process(pid);
+	int i;
+	if(proc == NULL || proc->user == NULL){
+		return NULL; // no such process (or it has no user, so no mounts)
+	}
+	for(i=0;i<proc->user->mount_c;i++){
+		if(strcmp(proc->user->mounts[i]->name,mount)==0){
+			break;
+		}
+	}
+	if(!(i < proc->user->mount_c)){
+		return NULL;
+	}
+	return proc->user->mounts[i];
+}

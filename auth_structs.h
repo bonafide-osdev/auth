@@ -24,7 +24,7 @@ struct mount {
 	u32 path_length; // length of the path
 	u32 permissions; // CHANGE | WRITE | READ
 	char dname[16]; // IPC name of the driver
-	char name[16]; // name://
+	char name[64]; // :name: (assuming 64chars in more than suffice)
 	char path[]; // rest of the path on the device/partition
 };
 
@@ -70,4 +70,5 @@ struct process *get_process(u32 pid); // find a process in the system (pid == pi
 bool claim_process(u32 pid, u32 owner); // check and set if claiment is actualy the claimer
 bool delete_process(u32 pid); // delete the process (returns true if successful)
 bool add_MP(const char *user, const struct mount *MP); // adds a mount to user
+struct mount *get_MP(u32 pid,const char *mount); // find an MP given the process id
 #endif

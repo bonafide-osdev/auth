@@ -3,6 +3,7 @@
 #include "string.h"
 #include "diag.h"
 #include "console.h"
+#include <auth.h>
 
 #include "auth_structs.h"
 
@@ -81,13 +82,40 @@ void entry(void) {
 			case LOGON: dprintf("Login check...");
 				dprintf("can't check login atm\n");
 				break;
-			case DESTROY: 
+			case DESTROY:
 				process_ipc = (kernel_process *)buffer;
 
 				if(sender.pid == 0){
 					thread_num thr = { process_ipc->destroy.pid, 1 };
 					get_thread_name(thr, process_name, 16);
 					delete_process(process_ipc->destroy.pid);
+				}
+				break;
+			case AUTH_MP_get:;
+				auth_mp_request_t* mp_req = (auth_mp_request_t*)buffer;
+				mp_req->mount[sizeof(mp_req->mount) - 1] = '\0'; // (the name must end in the buffer)
+				struct mount* MP = get_MP(mp_req->process.pid,mp_req->mount);
+				user_mp_t* u_MP = NULL;
+				size_t size = sizeof(user_mp_t);
+				if(MP != NULL){
+					size += MP->path_length + 1;
+					u_MP = (user_mp_t*)malloc(size);
+				}
+				if(u_MP != NULL){
+					u_MP->device = MP->device;
+					u_MP->path_length = MP->path_length;
+					u_MP->permissions = MP->permissions;
+					u_MP->valid = true;
+					memcpy(u_MP->dname,MP->dname,sizeof(u_MP->dname));
+					memcpy(u_MP->path,MP->path,MP->path_length);
+					u_MP->path[MP->path_length] = '\0';
+					send_ipc(sender,AUTH_MP_get,u_MP,size,NULL,0);
+					free(u_MP);
+				}else{ // no such MP (or no memory to answer with it)
+					user_mp_t none;
+					memset(&none,0,sizeof(none));
+					none.valid = false;
+					send_ipc(sender,AUTH_MP_get,&none,sizeof(none),NULL,0);
 				}
 				break;
 			default: break;
