@@ -53,7 +53,6 @@ struct system {
 	struct user **users; // every user
 	struct process **processes; // every process
 	u8 cpu_c; // how many cpu's
-	u8 fill[3]; // random data to fill rest of struct (for mem-align)
 };
 
 struct user *add_user(const char *name); // adds a user into the system (not enough stuff yet will add more later)
