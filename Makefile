@@ -1,5 +1,5 @@
 MODULE_NAME = auth
-C_CODE = main.c
+C_CODE = main.c auth_structs.c
 ASM_CODE = 
 CLEAN = 
 ALL_TARGETS =

@@ -1,0 +1,57 @@
+#include "os.h"
+#include "malloc.h"
+#include "string.h"
+
+#include "auth_structs.h"
+
+extern struct system *system; // all about the system
+
+struct user *add_user(const char *name){
+	u32 i;
+	// grow the list, keeping the users already in it
+	system->users = realloc(system->users, sizeof(struct user *)*(system->user_c+1));
+	i = system->user_c;
+	system->user_c++;
+	system->users[i] = malloc(sizeof(struct user)); // alloc space for them
+	system->users[i]->process_c = 0; // no processes for them yet
+	system->users[i]->name = malloc(sizeof(char)*(strlen(name)+1)); // name is dynamic
+	strcpy(system->users[i]->name,name); // name them what we want
+	system->users[i]->ports_c = 0; // no ports yet
+	system->users[i]->mount_c = 0; // no mounts yet
+	return system->users[i];
+}
+
+// search for user with name "name"
+struct user *get_user(const char *name){
+	u32 i;
+	for(i=0;i<system->user_c;i++){
+		if(strcmp(system->users[i]->name,name)==0){
+			return system->users[i];
+		}
+	}
+	return NULL;
+}
+
+struct process *add_process(u32 pid,u32 owner_s){
+	u32 i;
+	// grow the list, keeping the processes already in it
+	system->processes = realloc(system->processes, sizeof(struct process *)*(system->process_c+1));
+	i = system->process_c;
+	system->process_c++;
+	system->processes[i] = malloc(sizeof(struct process)); // alloc some space
+	system->processes[i]->pid = pid; // set the pid so we can find them again
+	system->processes[i]->owner_s = owner_s; // set who the process should be
+	system->processes[i]->owner = 0; // not yet claimed
+	system->processes[i]->user = get_user("anonymous"); // no user yet either
+	return system->processes[i];
+}
+
+struct process *get_process(u32 pid){
+	u32 i;
+	for(i=0;i<system->process_c;i++){
+		if(system->processes[i]->pid==pid){
+			return system->processes[i];
+		}
+	}
+	return NULL;
+}
