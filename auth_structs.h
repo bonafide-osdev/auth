@@ -53,7 +53,7 @@ struct process {
 
 // all about the system
 // more details needed not sure what for yet
-struct system { 
+struct a_system { 
 	u32 process_c; // process count
 	u32 user_c; // how many users
 	struct user **users; // every user
