@@ -4,6 +4,7 @@
 #include "types.h"
 #include "auth.h" // lib's, for auth_token_t
 #include "kernel/auth.h" // the kernel's, for the messages it sends us
+#include "auth_token.h"
 
 // for allocating access to specific ports (on a protocol)
 // probably needs some other stuff but can be easily passed to NET
@@ -24,7 +25,7 @@ struct mount {
 	u32 device; // device | partition
 	u32 permissions; // CHANGE | WRITE | READ
 	char dname[16]; // IPC name of the driver
-	char name[64]; // :name: (assuming 64chars in more than suffice)
+	char name[64]; // :name: (assuming 64chars is more than suffice)
 	char path[3072]; // rest of the path on the device/partition
 };
 
@@ -47,8 +48,7 @@ struct user {
 // stores lots of details (what user its running as, what process created it)
 struct process { 
 	u32 pid; // matching pid
-	u32 owner_s; // who the owner should be (0 if none/kernel)
-	u32 owner; // what pid claimed it (0 is unclaimed)
+	u32 owner; // which pid created it
 	struct user *user; // which user it belongs to (possible to be anonymous)
 	// maybe char *name; so if it dies we can pass over its rights on restart (not all processes have names tho)
 };
@@ -60,14 +60,14 @@ struct a_system {
 	u32 user_c; // how many users
 	struct user **users; // every user
 	struct process **processes; // every process
+	
 	u8 cpu_c; // how many cpu's
 };
 
 struct user *add_user(const char *name); // adds a user into the system (not enough stuff yet will add more later)
 struct user *get_user(const char *name); // find a user in the system (name == name)
-struct process *add_process(u32 pid,u32 owner_s); // adds a process into the system (probably needs some more work)
+struct process *add_process(u32 pid,u32 creator); // adds a process into the system (probably needs some more work)
 struct process *get_process(u32 pid); // find a process in the system (pid == pid)
-bool claim_process(u32 pid, u32 owner); // check and set if claiment is actualy the claimer
 bool delete_process(u32 pid); // delete the process (returns true if successful)
 bool add_MP(const char *user, const struct mount *MP); // adds a mount to user
 struct mount *get_MP(u32 pid,const char *mount); // find an MP given the process id

@@ -37,18 +37,41 @@ struct user *get_user(const char *name){
 	return NULL;
 }
 
-struct process *add_process(u32 pid,u32 owner_s){
+struct process *add_process(u32 pid,u32 creator){
+	u32 owner = check_create_token(creator);
+	struct process *proco = get_process(owner);
+	struct user *user;
 	u32 i;
+
+	// kernel created (or by a process we don't know, or that has no user):
+	// anonymous; otherwise the owner's user, so they can own us
+	if(creator == 0 || proco == NULL || proco->user == NULL){
+		user = get_user("anonymous");
+	}else{
+		user = proco->user;
+	}
+
+	struct process *proc = malloc(sizeof(struct process)); // alloc some space
+	if(proc == NULL){
+		return NULL;
+	}
 	// grow the list, keeping the processes already in it
-	a_system->processes = realloc(a_system->processes, sizeof(struct process *)*(a_system->process_c+1));
+	struct process **processes = realloc(a_system->processes, sizeof(struct process *)*(a_system->process_c+1));
+	if(processes == NULL){
+		free(proc);
+		return NULL;
+	}
+	a_system->processes = processes;
 	i = a_system->process_c;
 	a_system->process_c++;
-	a_system->processes[i] = malloc(sizeof(struct process)); // alloc some space
-	a_system->processes[i]->pid = pid; // set the pid so we can find them again
-	a_system->processes[i]->owner_s = owner_s; // set who the process should be
-	a_system->processes[i]->owner = 0; // not yet claimed
-	a_system->processes[i]->user = get_user("anonymous"); // no user yet either
-	return a_system->processes[i];
+	a_system->processes[i] = proc;
+	proc->pid = pid; // set the pid so we can find them again
+	proc->owner = owner; // who owns us (may not be our creator)
+	proc->user = user;
+	if(user != NULL){
+		user->process_c++; // update the process count for the user
+	}
+	return proc;
 }
 
 struct process *get_process(u32 pid){
@@ -59,20 +82,6 @@ struct process *get_process(u32 pid){
 		}
 	}
 	return NULL;
-}
-
-bool claim_process(u32 pid, u32 owner){
-	struct process *proc = get_process(pid);
-	struct process *proco = get_process(owner);
-	if(proc != NULL && proco != NULL){
-		if(proc->owner_s == owner){
-			proc->owner = owner;
-			proc->user = proco->user;
-			proc->user->process_c++;
-			return true;
-		}
-	}
-	return false;
 }
 
 bool delete_process(u32 pid){

@@ -8,22 +8,13 @@
 #include "auth_structs.h"
 
 #define ATOK_MAGIC 0x61546F6B
-typedef struct auth_internal_token_s {
-	u32 tid;	/* Token ID */
-	u32 rand;	/* Our random "key" */
-	u32 uhash;	/* Hash of the username (oneway) */
-	u32 purpose;
-	
-	int magic;	/* Magic number 0x61546F6B ("aTok") */
-	struct auth_internal_token_s *next;
-	struct auth_internal_token_s *prev;
-} auth_internal_token_t;
 
-/* Temporary function, until scott decides on our hasher */
-static u32 short_hash(const char *str)
+extern struct a_system *a_system; // all about the system
+
+/* username hash function (do NOT hash passwords) */
+static u32 user_hash(const char *str)
 {
-	// (the first hash, adding ((c + 1337) / 42) for each character, was really, really bad)
-	u32 hash = 0;
+	u32 hash = 0x1F2E3D4C;
 	unsigned low;
 	while( *str )
 	{
@@ -40,6 +31,9 @@ static u32 short_hash(const char *str)
 
 static auth_internal_token_t *tok_list = NULL;
 static unsigned int num_toks = 0, next_tid = 0;
+// (tokens waiting for a process creation: not used yet)
+static auth_internal_token_t *tok_pending __attribute__((unused)) = NULL;
+static unsigned int num_pending __attribute__((unused)) = 0;
 
 /* This malloc()s some space for the token, zeros it & inserts it into the list */
 static auth_internal_token_t *add_token(void)
@@ -90,7 +84,7 @@ auth_token_t *create_token(thread_num sender, int purpose)
 	}
 	
 	/* Hash owner of sender's username */
-	token->uhash = short_hash(sender_process->user->name);
+	token->uhash = user_hash(sender_process->user->name);
 	dprintf("Create_token: hashed \"%s\" to 0x%X\n", sender_process->user->name, (unsigned int)token->uhash);
 	
 	token->rand = rand();
@@ -150,4 +144,11 @@ int use_token(thread_num sender, auth_token_t *token)
 	
 	remove_token(internal_token);
 	return 0;
+}
+
+u32 check_create_token(u32 creator)
+{
+	// lets see if there is a token that is pending for a process creation
+	// if there is it has just been used (and return the token issuers pid , otherwise return creator)
+	return creator;
 }

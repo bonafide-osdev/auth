@@ -66,16 +66,7 @@ void entry(void) {
 			case CREATE: //printf("Process add\n"); // probably should be checking the sender here (might not match kernel or the dynamic linker (if we take that route) then were in trouble)
 				if (sender.pid == 0) {
 					process_ipc = (kernel_process *)buffer;
-					add_process(process_ipc->create.pid,(u32)sender.pid);
-				}
-				break;
-			case CLAIM: dprintf("Process claim...");
-				process_ipc = (kernel_process *)buffer;
-				if(!claim_process(process_ipc->claim.pid,(u32)sender.pid)){
-					dprintf("Failed\n");
-					// kill the faking process
-				}else{
-					dprintf("Succeeded\n");
+					add_process(process_ipc->create.pid,process_ipc->create.owner);
 				}
 				break;
 			case LOGON: dprintf("Login check...");
