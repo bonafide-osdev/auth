@@ -43,7 +43,7 @@ void entry(void) {
 	strcpy(test_MP->dname,"FLOPPY"); // floppy driver
 	strcpy(test_MP->name,"sys"); // sys://
 	strcpy(test_MP->path,"/"); // no path
-	printf("add_MP returned %s \n",add_MP("anonymous",test_MP) ? "true" : "false");
+	dprintf("add_MP returned %s \n",add_MP("anonymous",test_MP) ? "true" : "false");
 	free(test_MP); // add_MP keeps its own copy
 
 	//i_give_up(); // others can start now
@@ -64,7 +64,7 @@ void entry(void) {
 		
 		receive_ipc(&sender, &code, buffer, BUFFER_SIZE, NULL, 0); // wait for IPC (need IPC bug fixed)
 		switch(code){
-			case 0: printf("error cant do nothing\n");
+			case 0: dprintf("error cant do nothing\n");
 				break;
 			case CREATE: //printf("Process add\n"); // probably should be checking the sender here (might not match kernel or the dynamic linker (if we take that route) then were in trouble)
 				if (sender.pid == 0) {
@@ -72,17 +72,17 @@ void entry(void) {
 					add_process(process_ipc->create.pid,(u32)sender.pid);
 				}
 				break;
-			case CLAIM: printf("Process claim...");
+			case CLAIM: dprintf("Process claim...");
 				process_ipc = (kernel_process *)buffer;
 				if(!claim_process(process_ipc->claim.pid,(u32)sender.pid)){
-					printf("Failed\n");
+					dprintf("Failed\n");
 					// kill the faking process
 				}else{
-					printf("Succeeded\n");
+					dprintf("Succeeded\n");
 				}
 				break;
-			case LOGON: printf("Login check...");
-				printf("can't check login atm\n");
+			case LOGON: dprintf("Login check...");
+				dprintf("can't check login atm\n");
 				break;
 			case DESTROY: 
 				process_ipc = (kernel_process *)buffer;
