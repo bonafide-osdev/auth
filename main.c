@@ -62,8 +62,7 @@ void entry(void) {
 				if (sender.pid == 0) {
 					process_ipc = (kernel_process *)buffer;
 					add_process(process_ipc->create.pid,(u32)sender.pid);
-					printf("Added process %s\n", process_ipc->create.name);
-				} else printf("Bad sender\n");
+				}
 				break;
 			case CLAIM: printf("Process claim...");
 				process_ipc = (kernel_process *)buffer;
@@ -79,7 +78,6 @@ void entry(void) {
 				break;
 			case DESTROY: 
 				process_ipc = (kernel_process *)buffer;
-				printf("Destroy %s... ", process_ipc->destroy.name);
 				if(sender.pid == 0){
 					thread_num thr = { process_ipc->destroy.pid, 1 };
 					get_thread_name(thr, process_name, 16);
@@ -91,9 +89,7 @@ void entry(void) {
 // If the process exits quickly before the kernel knows who auth is, it will
 // try to send the destroy message instead and will forget about the create
 // message (could be made to not send any messages in that case, perhaps)
-						printf("Failed\n");
 					}else{
-						printf("Succeeded\n");
 					}
 				}
 				break;
