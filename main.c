@@ -78,19 +78,11 @@ void entry(void) {
 				break;
 			case DESTROY: 
 				process_ipc = (kernel_process *)buffer;
+
 				if(sender.pid == 0){
 					thread_num thr = { process_ipc->destroy.pid, 1 };
 					get_thread_name(thr, process_name, 16);
-					if(!delete_process(process_ipc->destroy.pid)){
-// By the way, we might get failed.
-// If the kernel doesn't know who auth is, or auth's message queue is full,
-// it will let the process run anyway and try to send the message again next
-// time it schedules the process.
-// If the process exits quickly before the kernel knows who auth is, it will
-// try to send the destroy message instead and will forget about the create
-// message (could be made to not send any messages in that case, perhaps)
-					}else{
-					}
+					delete_process(process_ipc->destroy.pid);
 				}
 				break;
 			default: break;
