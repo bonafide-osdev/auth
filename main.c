@@ -16,7 +16,7 @@
 // this code will need the IPC fixed to one queue per process
 // also the IPC needs to support special interfacing just with auth
 
-struct system *system; // all about the system
+struct system *auth_system; // all about the system
 static thread_num kauth = { INVALID_PID, INVALID_TID };
 
 void entry(void) {
@@ -29,12 +29,12 @@ void entry(void) {
 
 	// setup all the authentication data (also provide fake auth for VFS so that we can get access to all the files)
 	
-	system = malloc(sizeof(struct system));
-	system->process_c = 0;
-	system->user_c = 0; // add_user counts them
-	system->cpu_c = 1; // how_many_cpus();
-	system->users = NULL;
-	system->processes = NULL;
+	auth_system = malloc(sizeof(struct system));
+	auth_system->process_c = 0;
+	auth_system->user_c = 0; // add_user counts them
+	auth_system->cpu_c = 1; // how_many_cpus();
+	auth_system->users = NULL;
+	auth_system->processes = NULL;
 	
 	// create the default user (all programs start as anonymous)
 	add_user("anonymous");
