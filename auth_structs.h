@@ -1,9 +1,58 @@
-struct user {
-	
-	char *name;
+// for allocating access to specific ports (on a protocol)
+// probably needs some other stuff but can be easily passed to NET
+// maybe i could work with ucosty on this
+struct ports { 
+	u16 start; // first port
+	u16 length; // how many
+	u8 protocol; // what protocol
+	u8 perms; // OVERRIDE | LISTEN | OPEN
 };
-	
-struct process {
-	u32 pid;
-	struct user *user;
+
+// where mount points actually connect to
+// each user has thier own independant mount point mapping
+// will need more details
+// need to make it easily passable to VFS on request
+// work with Gali,Jirchey_98 on this
+struct mount { 
+	u32 driver; // drivers pid
+	u32 device; // device | partition
+	char *name; // name://
+	char *path; // rest of the path on the device/partition
 };
+
+// details of users
+// still needs details of how to authenticate them
+// need access time
+// also no info about Graphics engine control
+// what do i do about system control rights (stuff like user add/delete/suspend/resume/rights, as well as software install [probably access rights to software:// could control that, rights to sys:// for system upgrading too])
+// and we dont know what else they are/arent allowed to do
+struct user { 
+	u32 process_c; // how many processes do they own
+	u16 ports_c; // how many port ranges are there
+	u16 mount_c; // how many mounts are there
+	char *name; // user name
+	struct ports **ports; // port access
+	struct mount **mounts; // mount access
+};
+
+// each process has one of these
+// stores lots of details (what user its running as, what process created it)
+struct process { 
+	u32 pid; // matching pid
+	u32 owner_s; // who the owner should be (0 if none/kernel)
+	u32 owner; // what pid claimed it (0 is unclaimed)
+	struct user *user; // which user it belongs to (possible to be anonymous)
+	// maybe char *name; so if it dies we can pass over its rights on restart (not all processes have names tho)
+};
+
+// all about the system
+// more details needed not sure what for yet
+struct system { 
+	u32 process_c; // process count
+	u32 user_c; // how many users
+	struct user **users; // every user
+	struct process **processes; // every process
+	u8 cpu_c; // how many cpu's
+	u8 fill[3]; // random data to fill rest of struct (for mem-align)
+};
+
