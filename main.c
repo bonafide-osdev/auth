@@ -66,7 +66,16 @@ void entry(void) {
 			case LOGON: printf("Login check...");
 				printf("can't check login atm\n");
 				break;
-			case DESTROY: //printf("Destroy\n");
+			case DESTROY: printf("Destroy...");
+				process_ipc = (struct kernel_process *)buffer;
+				if(sender.pid == 0){
+					if(!delete_process(process_ipc->pid)){
+						printf("Failed\n");
+					}else{
+						printf("Succeeded\n");
+					}
+				}
+				break;
 			default: break;
 		}
 		// deal with user request (or VFS or NET or kernel)

@@ -66,5 +66,5 @@ struct user *get_user(const char *name); // find a user in the system (name == n
 struct process *add_process(u32 pid,u32 owner_s); // adds a process into the system (probably needs some more work)
 struct process *get_process(u32 pid); // find a process in the system (pid == pid)
 bool claim_process(u32 pid, u32 owner); // check and set if claiment is actualy the claimer
-
+bool delete_process(u32 pid); // delete the process (returns true if successful)
 #endif

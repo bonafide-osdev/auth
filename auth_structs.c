@@ -70,3 +70,23 @@ bool claim_process(u32 pid, u32 owner){
 	}
 	return false;
 }
+
+bool delete_process(u32 pid){
+	struct process *d_proc = get_process(pid);
+	u32 i=0;
+
+	if(d_proc == NULL){
+		return false;
+	}
+	if(d_proc->user != NULL){
+		d_proc->user->process_c--;
+	}
+	while(i < system->process_c && system->processes[i] != d_proc) i++;
+
+	// move the last process into the gap (if it wasn't the last)
+	system->process_c--;
+	system->processes[i] = system->processes[system->process_c];
+	system->processes = realloc(system->processes,sizeof(struct process *)*system->process_c);
+	free(d_proc);
+	return true;
+}	
