@@ -45,29 +45,27 @@ void entry(void) {
 		u32 code;
 		struct process *process_ipc;
 		receive_ipc(&sender, &code, buffer, BUFFER_SIZE, NULL, 0); // wait for IPC (need IPC bug fixed)
-		grab_console();
 		switch(code){
-			case 0: print("error cant do nothing\n");
+			case 0: printf("error cant do nothing\n");
 				break;
-			case 1: print("Process add\n"); // probably should be checking the sender here (might not match kernel or the dynamic linker (if we take that route) then were in trouble)
+			case 1: printf("Process add\n"); // probably should be checking the sender here (might not match kernel or the dynamic linker (if we take that route) then were in trouble)
 				process_ipc = (struct process *)buffer;
 				add_process(process_ipc->pid,(u32)sender.pid);
 				break;
-			case 2: print("Process claim...");
+			case 2: printf("Process claim...");
 				process_ipc = (struct process *)buffer;
 				if(!claim_process(process_ipc->pid,(u32)sender.pid)){
-					print("Failed\n");
+					printf("Failed\n");
 					// kill the faking process
 				}else{
-					print("Succeeded\n");
+					printf("Succeeded\n");
 				}
 				break;
-			case 3: print("Login check...");
-				print("can't check login atm\n");
+			case 3: printf("Login check...");
+				printf("can't check login atm\n");
 				break;
 			default: break;
 		}
-		release_console();
 		// deal with user request (or VFS or NET or kernel)
 		i_give_up(); // delete when IPC ready
 	}while(1);
