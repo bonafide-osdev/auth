@@ -38,7 +38,7 @@ void entry(void) {
 	// create the default user (all programs start as anonymous)
 	add_user("anonymous");
 
-	i_give_up(); // others can start now
+	//i_give_up(); // others can start now
 
 	// do some other stuff (not sure yet)
 	// start a timed thread (to wake up regulary to check if users are still allowed on, maintain pinged connections to other systems)
