@@ -21,7 +21,7 @@ static thread_num kauth = { INVALID_PID, INVALID_TID };
 
 void entry(void) {
 	// Find out who kauth is
-	while(kauth.pid == INVALID_PID) { kauth = find_ipc_name(KAUTH); i_give_up(); }
+	while(kauth.pid == INVALID_PID) { kauth = find_ipc_name(KAUTH); yield(); }
 	char * buffer = (char *) malloc(BUFFER_SIZE);
 	struct mount *test_MP = malloc(sizeof(struct mount) + sizeof("/"));
 
@@ -48,7 +48,7 @@ void entry(void) {
 	dprintf("add_MP returned %s \n",add_MP("anonymous",test_MP) ? "true" : "false");
 	free(test_MP); // add_MP keeps its own copy
 
-	//i_give_up(); // others can start now
+	//yield(); // others can start now
 
 	// do some other stuff (not sure yet)
 	// start a timed thread (to wake up regulary to check if users are still allowed on, maintain pinged connections to other systems)
