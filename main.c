@@ -47,7 +47,7 @@ void entry(void) {
 		switch(code){
 			case 0: print("error cant do nothing\n");
 				break;
-			case 1: print("Process add\n");
+			case 1: print("Process add\n"); // probably should be checking the sender here (might not match kernel or the dynamic linker (if we take that route) then were in trouble)
 				process_ipc = (struct process *)buffer;
 				add_process(process_ipc->pid,(u32)sender.pid);
 				break;
