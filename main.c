@@ -43,6 +43,8 @@ void entry(void) {
 	strcpy(test_MP->dname,"FLOPPY"); // floppy driver
 	strcpy(test_MP->name,"sys"); // sys://
 	strcpy(test_MP->path,"/"); // no path
+	test_MP->path_length = 1; // only 1 char
+	test_MP->permissions = 1; // read only
 	dprintf("add_MP returned %s \n",add_MP("anonymous",test_MP) ? "true" : "false");
 	free(test_MP); // add_MP keeps its own copy
 
@@ -91,6 +93,5 @@ void entry(void) {
 			default: break;
 		}
 		// deal with user request (or VFS or NET or kernel)
-		i_give_up(); // delete when IPC ready
 	}while(1);
 }

@@ -21,6 +21,8 @@ struct ports {
 // work with Gali on this
 struct mount { 
 	u32 device; // device | partition
+	u32 path_length; // length of the path
+	u32 permissions; // CHANGE | WRITE | READ
 	char dname[16]; // IPC name of the driver
 	char name[16]; // name://
 	char path[]; // rest of the path on the device/partition
