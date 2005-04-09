@@ -31,9 +31,6 @@ static u32 user_hash(const char *str)
 
 static auth_internal_token_t *tok_list = NULL;
 static unsigned int num_toks = 0, next_tid = 0;
-// (tokens waiting for a process creation: not used yet)
-static auth_internal_token_t *tok_pending __attribute__((unused)) = NULL;
-static unsigned int num_pending __attribute__((unused)) = 0;
 
 /* This malloc()s some space for the token, zeros it & inserts it into the list */
 static auth_internal_token_t *add_token(void)
@@ -89,6 +86,7 @@ auth_token_t *create_token(thread_num sender, int purpose)
 	
 	token->rand = rand();
 	token->purpose = purpose;
+	token->owner_pid = sender.pid;
 	
 	retval->tid = token->tid;
 	retval->rand = token->rand;
@@ -126,29 +124,79 @@ static void remove_token(auth_internal_token_t *token)
 	free(token);
 }
 
+/*****************************************************************************************/
+static auth_token_create_pending_t *tok_pending = NULL;	
+
+static int add_pending_token(u32 creator, u32 user)
+{
+	auth_token_create_pending_t *token = (auth_token_create_pending_t *)malloc(sizeof(auth_token_create_pending_t));
+	if(token == NULL)
+		return -1;
+	
+	memset(token, 0 , sizeof(auth_token_create_pending_t));
+	
+	token->creator = creator;
+	token->user = user;
+	
+	token->next = tok_pending;
+	if(tok_pending != NULL)
+		tok_pending->prev = token;
+	tok_pending = token;
+	return 0;
+}
+
+static void remove_pending_token(auth_token_create_pending_t *token)
+{
+	if(token->next != NULL) {
+		token->next->prev = token->prev;
+	}
+	if(token->prev != NULL) {
+		token->prev->next = token->next;
+	} else {
+		tok_pending = token->next; /* it was the first */
+	}
+	free(token);
+}
+/****************************************************************************/
+
 int use_token(thread_num sender, auth_token_t *token)
 {
-	(void)sender; /* (who may use it isn't decided yet) */
-	
 	/* find the token in the list, use it (priv change, etc. scott's job), remove it from the list */
 	if(invalid_purpose(token->purpose))
 		return -1;
 	
+	int ret_val = 0;
 	
 	auth_internal_token_t *internal_token = validate_token(token);
 	if(internal_token == 0) {
 		return -1;
 	}
 	
-	/* USE TOKEN HERE */
+	switch(token->purpose) {
+	case AUTH_TOKEN_GET_PRIVS:
+		ret_val = add_pending_token(internal_token->owner_pid, sender.pid);
+		break;
+	default: /* Shouldn't ever get here, remove the strange token if we do */
+		remove_token(internal_token);
+		return -1;
+	}
 	
 	remove_token(internal_token);
-	return 0;
+	return ret_val;
 }
 
-u32 check_create_token(u32 creator)
+u32 check_create_token(u32 process_creator)
 {
 	// lets see if there is a token that is pending for a process creation
 	// if there is it has just been used (and return the token issuers pid , otherwise return creator)
-	return creator;
+	/* (every process creation asks, so the list is usually empty: svn's walk faulted then) */
+	for(auth_token_create_pending_t *walker = tok_pending; walker != NULL; walker = walker->next) {
+		if(walker->user == process_creator) {
+			u32 ret_val = walker->creator;
+			remove_pending_token(walker);
+			return ret_val;
+		}
+	}
+	
+	return process_creator;
 }
