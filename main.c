@@ -44,7 +44,7 @@ void entry(void) {
 	strcpy(test_MP->dname,"DISK-FLOPPY"); // floppy driver
 	strcpy(test_MP->name,"sys"); // :sys:
 	strcpy(test_MP->path,"/sys"); // / sys
-	test_MP->permissions = 1; // read only
+	test_MP->permissions = 3; // read and write
 	dprintf("add_MP returned %s \n",add_MP("anonymous",test_MP) ? "true" : "false");
 	free(test_MP); // add_MP keeps its own copy
 
@@ -119,6 +119,16 @@ void entry(void) {
 			case AUTH_TOKEN_use:;
 				int tmp = use_token(sender, (auth_token_t *)buffer);
 				send_ipc(sender, AUTH_TOKEN_use, &tmp, sizeof(tmp), NULL, 0);
+				break;
+			case AUTH_GET_owner:;
+				// the name of the user a process runs as (nothing when there is none)
+				thread_num *proc_tn = (thread_num *)buffer;
+				struct process *proc = get_process(proc_tn->pid);
+				if(proc != NULL && proc->user != NULL){
+					send_ipc(sender, AUTH_RET_owner, proc->user->name, strlen(proc->user->name) + 1, NULL , 0);
+				}else{
+					send_ipc(sender, AUTH_RET_owner, NULL, 0, NULL, 0);
+				}
 				break;
 			default: break;
 		}
