@@ -37,7 +37,7 @@ void entry(void) {
 	a_system->users = NULL;
 	a_system->processes = NULL;
 	
-	// create the default user (all programs start as anonymous)
+	// create the default user (kernel started drivers/engines run as anonymous)
 	add_user("anonymous");
 
 	test_MP->device = 1 << 4; // 4 bits for partition ignored
@@ -45,6 +45,11 @@ void entry(void) {
 	strcpy(test_MP->name,"sys"); // :sys:
 	strcpy(test_MP->path,"/sys"); // / sys
 	test_MP->permissions = 3; // read and write
+	dprintf("add_MP returned %s \n",add_MP("anonymous",test_MP) ? "true" : "false");
+	// :memfs:, the root of memfs's own device (svn r577)
+	strcpy(test_MP->dname,"memfs");
+	strcpy(test_MP->name,"memfs");
+	strcpy(test_MP->path,"/");
 	dprintf("add_MP returned %s \n",add_MP("anonymous",test_MP) ? "true" : "false");
 	free(test_MP); // add_MP keeps its own copy
 
