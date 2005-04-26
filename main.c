@@ -47,6 +47,7 @@ void entry(void) {
 	test_MP->permissions = 3; // read and write
 	dprintf("add_MP returned %s \n",add_MP("anonymous",test_MP) ? "true" : "false");
 	// :memfs:, the root of memfs's own device (svn r577)
+	test_MP->device = 0; // only device
 	strcpy(test_MP->dname,"memfs");
 	strcpy(test_MP->name,"memfs");
 	strcpy(test_MP->path,"/");
