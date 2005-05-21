@@ -40,10 +40,10 @@ void entry(void) {
 	// create the default user (kernel started drivers/engines run as anonymous)
 	add_user("anonymous");
 
-	test_MP->device = 1 << 4; // 4 bits for partition ignored
+	test_MP->device = 0; // 4 bits for partition ignored
 	strcpy(test_MP->dname,"DISK-FLOPPY"); // floppy driver
 	strcpy(test_MP->name,"sys"); // :sys:
-	strcpy(test_MP->path,"/sys"); // / sys
+	strcpy(test_MP->path,"/"); // the floppy's root
 	test_MP->permissions = 3; // read and write
 	dprintf("add_MP returned %s \n",add_MP("anonymous",test_MP) ? "true" : "false");
 	// :memfs:, the root of memfs's own device (svn r577)
