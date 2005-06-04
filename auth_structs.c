@@ -3,7 +3,7 @@
 #include "string.h"
 #include "types.h"
 #include "diag.h"
-#include "console.h"
+#include "console/console.h"
 
 #include "auth_structs.h"
 

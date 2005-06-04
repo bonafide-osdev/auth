@@ -2,7 +2,7 @@
 #include "malloc.h"
 #include "string.h"
 #include "diag.h"
-#include "console.h"
+#include "console/console.h"
 #include "auth.h"
 
 #include "auth_structs.h"
