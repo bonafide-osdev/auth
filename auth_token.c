@@ -60,13 +60,13 @@ static inline int invalid_purpose(int purpose)
 		return -1; /* Nay */
 }
 
-auth_token_t *create_token(thread_num sender, int purpose)
+auth_token_t *create_token(pid_t sender, int purpose)
 {
 	if(invalid_purpose(purpose))
 		return NULL;
 	
 	/* (the token is for the sender's user, so it needs one) */
-	struct process *sender_process = get_process(sender.pid);
+	struct process *sender_process = get_process(sender);
 	if(sender_process == NULL || sender_process->user == NULL)
 		return NULL;
 	
@@ -86,7 +86,7 @@ auth_token_t *create_token(thread_num sender, int purpose)
 	
 	token->rand = rand();
 	token->purpose = purpose;
-	token->owner_pid = sender.pid;
+	token->owner_pid = sender;
 	
 	retval->tid = token->tid;
 	retval->rand = token->rand;
@@ -159,7 +159,7 @@ static void remove_pending_token(auth_token_create_pending_t *token)
 }
 /****************************************************************************/
 
-int use_token(thread_num sender, auth_token_t *token)
+int use_token(pid_t sender, auth_token_t *token)
 {
 	/* find the token in the list, use it (priv change, etc. scott's job), remove it from the list */
 	if(invalid_purpose(token->purpose))
@@ -174,7 +174,7 @@ int use_token(thread_num sender, auth_token_t *token)
 	
 	switch(token->purpose) {
 	case AUTH_TOKEN_GET_PRIVS:
-		ret_val = add_pending_token(internal_token->owner_pid, sender.pid);
+		ret_val = add_pending_token(internal_token->owner_pid, sender);
 		break;
 	default: /* Shouldn't ever get here, remove the strange token if we do */
 		remove_token(internal_token);

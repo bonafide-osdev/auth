@@ -3,7 +3,35 @@
 
 #include "types.h"
 #include "auth.h" // lib's, for auth_token_t
-#include "kernel/auth.h" // the kernel's, for the messages it sends us
+
+// What the kernel tells us
+#define CREATE 1
+#define CLAIM 2
+#define LOGON 3
+#define DESTROY 4
+#define KILL 5
+
+typedef union {
+	struct {
+		pid_t pid;
+		pid_t owner;
+		char name[16];
+	} create;
+	
+	struct {
+		pid_t pid;
+	} claim;
+	
+	struct {
+		pid_t pid;
+		char name[16];
+	} destroy;
+	
+	struct {
+		pid_t num;
+	} kill;
+} kernel_process;
+
 #include "auth_token.h"
 
 // for allocating access to specific ports (on a protocol)
@@ -70,8 +98,8 @@ struct process *add_process(u32 pid,u32 creator); // adds a process into the sys
 struct process *get_process(u32 pid); // find a process in the system (pid == pid)
 bool delete_process(u32 pid); // delete the process (returns true if successful)
 bool add_MP(const char *user, const struct mount *MP); // adds a mount to user
-struct mount *get_MP(u32 pid,const char *mount); // find an MP given the process id
-auth_token_t *create_token(thread_num sender, int purpose);
-int use_token(thread_num sender, auth_token_t *token);
+struct mount *get_MP(pid_t pid,const char *mount); // find an MP given the process id
+auth_token_t *create_token(pid_t sender, int purpose);
+int use_token(pid_t sender, auth_token_t *token);
 
 #endif

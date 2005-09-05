@@ -123,7 +123,7 @@ bool add_MP(const char *user, const struct mount *MP){
 	return true;
 }
 
-struct mount *get_MP(u32 pid,const char *mount){
+struct mount *get_MP(pid_t pid,const char *mount){
 	struct process *proc = get_process(pid);
 	int i;
 	if(proc == NULL || proc->user == NULL){
