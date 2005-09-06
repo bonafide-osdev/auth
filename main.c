@@ -123,7 +123,7 @@ void entry(void) {
 				break;
 			case AUTH_GET_owner:;
 				// the name of the user a process runs as (nothing when there is none)
-				struct process *proc = get_process(*(pid_t *)buffer);
+				struct process *proc = find_process(*(pid_t *)buffer);
 				if(proc != NULL && proc->user != NULL){
 					post_ipc(sender, AUTH_RET_owner, proc->user->name, strlen(proc->user->name) + 1, NULL , 0);
 				}else{

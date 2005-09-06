@@ -123,8 +123,15 @@ bool add_MP(const char *user, const struct mount *MP){
 	return true;
 }
 
-struct mount *get_MP(pid_t pid,const char *mount){
+// The process, added as the kernel's own (so anonymous) if it isn't known:
+// since svn r799 the kernel doesn't say when it creates one
+struct process *find_process(u32 pid){
 	struct process *proc = get_process(pid);
+	return (proc != NULL) ? proc : add_process(pid,0);
+}
+
+struct mount *get_MP(pid_t pid,const char *mount){
+	struct process *proc = find_process(pid);
 	int i;
 	if(proc == NULL || proc->user == NULL){
 		return NULL; // no such process (or it has no user, so no mounts)

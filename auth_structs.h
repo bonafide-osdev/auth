@@ -96,6 +96,7 @@ struct user *add_user(const char *name); // adds a user into the system (not eno
 struct user *get_user(const char *name); // find a user in the system (name == name)
 struct process *add_process(u32 pid,u32 creator); // adds a process into the system (probably needs some more work)
 struct process *get_process(u32 pid); // find a process in the system (pid == pid)
+struct process *find_process(u32 pid);
 bool delete_process(u32 pid); // delete the process (returns true if successful)
 bool add_MP(const char *user, const struct mount *MP); // adds a mount to user
 struct mount *get_MP(pid_t pid,const char *mount); // find an MP given the process id
