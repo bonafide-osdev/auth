@@ -4,7 +4,7 @@
 // this code is covered by the BGL (BFOS Global License)
 
 #include "os.h"
-#include "malloc.h"
+#include "stdlib.h"
 #include "diag.h"
 #include "auth.h"
 
@@ -15,21 +15,21 @@
 static size_t do_packet(char *data, size_t size){
 	auth_packet *ap = (auth_packet *)data;
 	if(size < sizeof(auth_packet) || size - sizeof(auth_packet) < ap->data_length){
-		printf_bochs("bad packet (%u)\n", (unsigned)size);
+		debug_printf("bad packet (%u)\n", (unsigned)size);
 		return 0;
 	}
 	switch(ap->type){
 		case AUTH_ADD_SERV: {
 			auth_add_service *aas = (auth_add_service *)ap->data;
 			if(ap->data_length < sizeof(auth_add_service) || ap->data_length - sizeof(auth_add_service) < (size_t)aas->nlength + 1 || aas->name[aas->nlength] != '\0'){
-				printf_bochs("bad service\n");
+				debug_printf("bad service\n");
 				break;
 			}
-			printf_bochs("adding service %s with capid %u\n",aas->name, (unsigned)aas->cap);
+			debug_printf("adding service %s with capid %u\n",aas->name, (unsigned)aas->cap);
 			break;
 		}
 		default:
-			printf_bochs("didnt understand %u (%u)\n", (unsigned)ap->type , (unsigned)ap->data_length);
+			debug_printf("didnt understand %u (%u)\n", (unsigned)ap->type , (unsigned)ap->data_length);
 			break;
 	}
 	return sizeof(auth_packet) + ap->data_length;
@@ -39,7 +39,7 @@ void entry(void){
 	a_system = malloc(sizeof(struct a_system));
 	char *data = malloc(4096);
 	if(a_system == NULL || data == NULL){
-		printf_bochs("AUTH: no memory\n");
+		debug_printf("AUTH: no memory\n");
 		return;
 	}
 	while(1){
@@ -48,7 +48,7 @@ void entry(void){
 		if(s == 0){
 			continue; // (it doesn't wait yet)
 		}
-		printf_bochs("GOT PACKET (%u)\n", (unsigned)s);
+		debug_printf("GOT PACKET (%u)\n", (unsigned)s);
 		// (there can be a few)
 		for(size_t done = 0, len; done < s; done += len){
 			len = do_packet(data + done, s - done);
