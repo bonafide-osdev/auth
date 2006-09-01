@@ -6,7 +6,7 @@
 #include "os.h"
 #include "stdlib.h"
 #include "diag.h"
-#include "auth.h"
+#include "auth/auth.h"
 
 #include "auth_structs.h"
 
