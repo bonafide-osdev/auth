@@ -37,6 +37,7 @@ static size_t do_packet(char *data, size_t size){
 }
 
 void entry(void){
+	debug_printf("Hello from AUTH\n");
 	char *data = malloc(4096);
 	if(!init_structs() || data == NULL){
 		debug_printf("AUTH: no memory\n");
