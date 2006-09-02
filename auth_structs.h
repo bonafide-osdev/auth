@@ -1,5 +1,5 @@
 //              ---- auth_structs.h ----
-// this source code (making up part the NPM kernel)
+// this source code (making up part of the auth engine)
 // is copyright 2006 ScottNZ LTD, ALL RIGHTS RESERVED
 // this code is covered by the BGL (BFOS Global License)
 
@@ -8,6 +8,7 @@
 
 #include "types.h"
 #include "cap.h"
+#include "auth/auth.h"
 
 // for allocating access to specific ports (on a protocol)
 // probably needs some other stuff but can be easily passed to NET
@@ -48,14 +49,30 @@ struct user {
 	cap_id sub; // the ipc cap for talking to this users sub-auth
 };
 
+// details of a service
+// services can be accessed from sub-auths to allow the user to access important stuff
+// like the vfs, devmgr, ge, etc (basically for every engine)
+// services are registered by sending an ipc with an auth_add_service in it
+// a cap to the service must be provided too
+// maybe we need to have a way to control access to services
+struct service {
+	cap_id cap; // how to contact this server
+	u8 nlen; // length of the services name
+	char name[]; // name of the service
+};
+
 // all about the a_system
 // more details needed not sure what for yet
 struct a_system { 
-	u32 process_c; // process count
+	u32 service_c; // service count
 	u32 user_c; // how many users
 	struct user **users; // every user
+	struct service **services; // all the services
 };
 
 extern struct a_system *a_system;
+
+bool init_structs(void);
+bool add_service(const auth_add_service *aas);
 
 #endif

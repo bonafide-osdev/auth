@@ -1,5 +1,5 @@
 //              ---- main.c ----
-// this source code (making up part the NPM kernel)
+// this source code (making up part of the auth engine)
 // is copyright 2006 ScottNZ LTD, ALL RIGHTS RESERVED
 // this code is covered by the BGL (BFOS Global License)
 
@@ -26,6 +26,7 @@ static size_t do_packet(char *data, size_t size){
 				break;
 			}
 			debug_printf("adding service %s with capid %u\n",aas->name, (unsigned)aas->cap);
+			add_service(aas);
 			break;
 		}
 		default:
@@ -36,9 +37,8 @@ static size_t do_packet(char *data, size_t size){
 }
 
 void entry(void){
-	a_system = malloc(sizeof(struct a_system));
 	char *data = malloc(4096);
-	if(a_system == NULL || data == NULL){
+	if(!init_structs() || data == NULL){
 		debug_printf("AUTH: no memory\n");
 		return;
 	}
