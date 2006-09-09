@@ -2,7 +2,7 @@
 #include "stdlib.h"
 #include "string.h"
 #include "stdio.h"
-#include "diag.h"
+#include "extra/diag.h"
 #include "auth/auth.h"
 
 #include "auth_structs.h"

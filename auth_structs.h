@@ -6,8 +6,8 @@
 #ifndef auth_structs_h
 #define auth_structs_h
 
-#include "types.h"
-#include "cap.h"
+#include "os/types.h"
+#include "os/cap.h"
 #include "auth/auth.h"
 
 // for allocating access to specific ports (on a protocol)

@@ -1,7 +1,7 @@
 #ifndef auth_token_h
 #define auth_token_h
 
-#include "types.h"
+#include "os/types.h"
 
 typedef struct auth_internal_token_s {
 	u32 tid;	/* Token ID */
