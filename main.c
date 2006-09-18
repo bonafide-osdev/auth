@@ -10,22 +10,22 @@
 
 #include "auth_structs.h"
 
-// Deal with the first packet in what was received. Returns its size, or 0 if
-// it isn't all there
-static size_t do_packet(char *data, size_t size){
+// Deal with a packet, and the caps that came with it
+static void do_packet(char *data, size_t size, const cap_id *caps){
 	auth_packet *ap = (auth_packet *)data;
 	if(size < sizeof(auth_packet) || size - sizeof(auth_packet) < ap->data_length){
 		debug_printf("bad packet (%u)\n", (unsigned)size);
-		return 0;
+		return;
 	}
 	switch(ap->type){
 		case AUTH_ADD_SERV: {
 			auth_add_service *aas = (auth_add_service *)ap->data;
-			if(ap->data_length < sizeof(auth_add_service) || ap->data_length - sizeof(auth_add_service) < (size_t)aas->nlength + 1 || aas->name[aas->nlength] != '\0'){
+			if(caps[0] == 0 || ap->data_length < sizeof(auth_add_service) || ap->data_length - sizeof(auth_add_service) < (size_t)aas->nlength + 1 || aas->name[aas->nlength] != '\0'){
 				debug_printf("bad service\n");
 				break;
 			}
-			debug_printf("adding service %s with capid %u\n",aas->name, (unsigned)aas->cap);
+			aas->cap = caps[0];
+			debug_printf("adding service %s with capid 0x%x\n",aas->name, aas->cap);
 			add_service(aas);
 			break;
 		}
@@ -33,29 +33,26 @@ static size_t do_packet(char *data, size_t size){
 			debug_printf("didnt understand %u (%u)\n", (unsigned)ap->type , (unsigned)ap->data_length);
 			break;
 	}
-	return sizeof(auth_packet) + ap->data_length;
 }
+
+#define DATA_SIZE 4096
+#define CAPS 10
 
 void entry(void){
 	debug_printf("Hello from AUTH\n");
-	char *data = malloc(4096);
+	char *data = malloc(DATA_SIZE);
 	if(!init_structs() || data == NULL){
 		debug_printf("AUTH: no memory\n");
 		return;
 	}
 	while(1){
 		cap_id from = 0; // (from anyone)
-		size_t s = ipc_recv(&from, data , 4096 , true);
+		cap_id caps[CAPS];
+		size_t s = ipc_recv(&from, data , DATA_SIZE , caps , CAPS , true);
 		if(s == 0){
 			continue; // (it doesn't wait yet)
 		}
 		debug_printf("GOT PACKET (%u)\n", (unsigned)s);
-		// (there can be a few)
-		for(size_t done = 0, len; done < s; done += len){
-			len = do_packet(data + done, s - done);
-			if(len == 0){
-				break;
-			}
-		}
+		do_packet(data, s, caps);
 	}
 }
