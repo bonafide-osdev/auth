@@ -31,7 +31,7 @@ bool add_service(const auth_add_service *aas){
 		a_system->services = services;
 	}
 	if(s == NULL || services == NULL){
-		debug_printf("expanding a_system FAILED\n");
+		debug_printf("expanding a_system->services FAILED\n");
 		free(s);
 		return false;
 	}
@@ -40,4 +40,25 @@ bool add_service(const auth_add_service *aas){
 	memcpy(s->name, aas->name, aas->nlength + 1);
 	services[a_system->service_c++] = s;
 	return true;
+}
+
+static cap_id find_service(const char *name){
+	for(u32 i = 0; i < a_system->service_c; i++){
+		if(strcmp(name, a_system->services[i]->name) == 0){
+			return a_system->services[i]->cap;
+		}
+	}
+	return 0;
+}
+
+cap_id service_cap_clone(cap_id to, const char *name){
+	if(to == 0 || name == NULL){
+		return 0;
+	}
+	cap_id service = find_service(name);
+	cap_id ids[2];
+	if(service == 0 || !create_cap(service, ids)){
+		return 0;
+	}
+	return ids[0];
 }

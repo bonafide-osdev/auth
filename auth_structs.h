@@ -74,5 +74,6 @@ extern struct a_system *a_system;
 
 bool init_structs(void);
 bool add_service(const auth_add_service *aas);
+cap_id service_cap_clone(cap_id to, const char *name); // a new cap for a service (0: there isn't one)
 
 #endif

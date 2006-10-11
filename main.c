@@ -5,6 +5,7 @@
 
 #include "os/os.h"
 #include "stdlib.h"
+#include "string.h"
 #include "extra/diag.h"
 #include "auth/auth.h"
 
@@ -48,6 +49,7 @@ void entry(void){
 	while(1){
 		cap_id from = 0; // (from anyone)
 		cap_id caps[CAPS];
+		memset(caps, 0, sizeof(caps)); // (those that don't come stay 0)
 		size_t s = ipc_recv(&from, data , DATA_SIZE , caps , CAPS , true);
 		if(s == 0){
 			continue; // (it doesn't wait yet)
