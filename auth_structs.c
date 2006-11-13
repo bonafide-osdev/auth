@@ -48,17 +48,17 @@ static cap_id find_service(const char *name){
 			return a_system->services[i]->cap;
 		}
 	}
-	return 0;
+	return (cap_id){ 0 };
 }
 
 cap_id service_cap_clone(cap_id to, const char *name){
-	if(to == 0 || name == NULL){
-		return 0;
+	if(to.id == 0 || name == NULL){
+		return (cap_id){ 0 };
 	}
 	cap_id service = find_service(name);
 	cap_id ids[2];
-	if(service == 0 || !create_cap(service, ids)){
-		return 0;
+	if(service.id == 0 || !create_cap(service, ids)){
+		return (cap_id){ 0 };
 	}
 	return ids[0];
 }

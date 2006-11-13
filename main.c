@@ -21,12 +21,12 @@ static void do_packet(char *data, size_t size, const cap_id *caps){
 	switch(ap->type){
 		case AUTH_ADD_SERV: {
 			auth_add_service *aas = (auth_add_service *)ap->data;
-			if(caps[0] == 0 || ap->data_length < sizeof(auth_add_service) || ap->data_length - sizeof(auth_add_service) < (size_t)aas->nlength + 1 || aas->name[aas->nlength] != '\0'){
+			if(caps[0].id == 0 || ap->data_length < sizeof(auth_add_service) || ap->data_length - sizeof(auth_add_service) < (size_t)aas->nlength + 1 || aas->name[aas->nlength] != '\0'){
 				debug_printf("bad service\n");
 				break;
 			}
 			aas->cap = caps[0];
-			debug_printf("adding service %s with capid 0x%x\n",aas->name, aas->cap);
+			debug_printf("adding service %s with capid 0x%x\n",aas->name, aas->cap.id);
 			add_service(aas);
 			break;
 		}
@@ -47,7 +47,7 @@ void entry(void){
 		return;
 	}
 	while(1){
-		cap_id from = 0; // (from anyone)
+		cap_id from = { CAP_ALL }; // (from anyone)
 		cap_id caps[CAPS];
 		memset(caps, 0, sizeof(caps)); // (those that don't come stay 0)
 		size_t s = ipc_recv(&from, data , DATA_SIZE , caps , CAPS , true);
