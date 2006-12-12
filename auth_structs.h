@@ -33,22 +33,6 @@ struct mount {
 	char *path; // rest of the path on the device/partition
 };
 
-// details of users
-// still needs details of how to authenticate them
-// need access time
-// also no info about Graphics engine control
-// what do i do about a_system control rights (stuff like user add/delete/suspend/resume/rights, as well as software install [probably access rights to software:// could control that, rights to sys:// for a_system upgrading too])
-// and we dont know what else they are/arent allowed to do
-struct user { 
-	u32 process_c; // how many processes do they own
-	u16 ports_c; // how many port ranges are there
-	u16 mount_c; // how many mounts are there
-	char *name; // user name
-	struct ports **ports; // port access
-	struct mount **mounts; // mount access
-	cap_id sub; // the ipc cap for talking to this users sub-auth
-};
-
 // details of a service
 // services can be accessed from sub-auths to allow the user to access important stuff
 // like the vfs, devmgr, ge, etc (basically for every engine)
@@ -66,7 +50,7 @@ struct service {
 struct a_system { 
 	u32 service_c; // service count
 	u32 user_c; // how many users
-	struct user **users; // every user
+	struct user **users; // every user (see auth_users.h)
 	struct service **services; // all the services
 };
 
