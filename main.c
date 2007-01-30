@@ -40,6 +40,7 @@ static void do_packet(char *data, size_t size, const cap_id *caps){
 #define CAPS 10
 
 void entry(void){
+	set_description("auth");
 	debug_printf("Hello from AUTH\n");
 	char *data = malloc(DATA_SIZE);
 	if(!init_structs() || data == NULL){
