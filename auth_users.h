@@ -6,8 +6,8 @@
 #ifndef auth_users_h
 #define auth_users_h
 
-#include "os/types.h"
-#include "os/cap.h"
+#include "sys/types.h"
+#include "sys/cap.h"
 
 typedef enum { ua_disable // this userauth method doesnt work: the account is suspended/disabled
 	, ua_pass // password required
