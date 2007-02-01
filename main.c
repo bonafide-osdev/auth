@@ -67,13 +67,13 @@ static bool add_tester(void){
 #define DATA_SIZE 4096
 #define CAPS 10
 
-void entry(void){
+int main(void){
 	set_description("auth");
 	debug_printf("Hello from AUTH\n");
 	char *data = malloc(DATA_SIZE);
 	if(!init_structs() || !add_tester() || data == NULL){
 		debug_printf("AUTH: no memory\n");
-		return;
+		return 1;
 	}
 	while(1){
 		cap_id from = { CAP_ALL }; // (from anyone)
