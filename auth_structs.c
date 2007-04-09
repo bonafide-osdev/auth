@@ -31,7 +31,7 @@ bool add_service(const auth_add_service *aas){
 		a_system->services = services;
 	}
 	if(s == NULL || services == NULL){
-		debug_printf("expanding a_system->services FAILED\n");
+		printf("expanding a_system->services FAILED\n");
 		free(s);
 		return false;
 	}

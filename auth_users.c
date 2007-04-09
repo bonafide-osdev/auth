@@ -26,14 +26,14 @@ struct user *add_user(const char *name){
 	if(u != NULL) return u;
 	struct user **users = realloc(a_system->users, sizeof(struct user *) * (a_system->user_c + 1));
 	if(users == NULL){
-		debug_printf("expanding a_system->users FAILED\n");
+		printf("expanding a_system->users FAILED\n");
 		return NULL;
 	}
 	a_system->users = users;
 	u = calloc(1, sizeof(struct user)); // (no access to anything, and no way to log in)
 	char *copy = strdup(name);
 	if(u == NULL || copy == NULL){
-		debug_printf("failed to allocate space for new user !!!\n");
+		printf("failed to allocate space for new user !!!\n");
 		free(u);
 		free(copy);
 		return NULL;
@@ -86,7 +86,7 @@ static bool authenticate_userauth(const struct userauth *ua, const struct tm *no
 			}
 			return false;
 		default:
-			debug_printf("Urrm .. wtf ??\n");
+			printf("Urrm .. wtf ??\n");
 			return false;
 	}
 	return ua->v.time[0] <= value && value <= ua->v.time[1];
