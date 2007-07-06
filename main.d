@@ -1,0 +1,125 @@
+//              ---- main.d ----
+// this source code (making up part of the auth engine)
+// is copyright 2006-2007 ScottNZ LTD, ALL RIGHTS RESERVED
+// this code is covered by the BGL (BFOS Global License)
+
+// we have serveral jobs but mostly
+// we know all the engines
+// we know all the sub-auths (one per user)
+
+// this means we:
+//	authenticate users (primary job)
+//	give engines access to each other (as required)
+//	give sub-auths access to engines as required
+
+module main;
+
+import core.stdc.stdio : printf;
+import core.sys.bfos.os : set_description;
+import auth_classes;
+import auth_mesgs;
+import os.ipc;
+import user : TYPE, userauth;
+
+/// The text of a field that's ended by a 0 (null if it isn't)
+const(char)[] textIn(return const char[] field)
+{
+	foreach (i, c; field)
+		if (c == 0)
+			return field[0 .. i];
+	return null;
+}
+
+/// loader has told us about a program, with a cap for it
+void addService(void[] message, const char[] name, cap_id cap)
+{
+	const length = cast(int)name.length;
+	if (cap.id == 0 || length == 0)
+	{
+		printf("Auth: bad service\n");
+		return;
+	}
+	if (name in auth_system.services)
+	{
+		printf("Auth: double up on services (%.*s)\n", length, name.ptr);
+		return;
+	}
+	auto s = new service(name.idup, new IPC(cap));
+	auth_system.services[s.name] = s;
+	printf("Auth: new service is '%.*s'\n", length, name.ptr);
+	// It can talk to us from now on
+	if (!s.ipcTo.send(message))
+		printf("Auth: Couldn't talk to it\n");
+}
+
+/// Is this really that user ?
+void authUser(cap_id from, void[] message, ref user_auth ua)
+{
+	const name = textIn(ua.name);
+	const secret = textIn(ua.secret);
+	if (name is null || secret is null)
+	{
+		printf("Auth: bad user\n");
+		return;
+	}
+	auto u = name in auth_system.users;
+	ua.success = u !is null && u.authenticate(secret);
+	ua.secret[] = 0;
+	printf("Auth: trying to identify '%s' was %s\n", ua.name.ptr, ua.success ? "successful".ptr : "a failure".ptr);
+	if (!(new IPC(from)).send(message))
+		printf("Auth: Couldn't answer\n");
+}
+
+/// Deal with a message, who it's from, and the caps that came with it
+void doPacket(cap_id from, void[] message, const cap_id[] caps)
+{
+	auto header = cast(auth_packet*)message.ptr;
+	if (message.length < auth_packet.sizeof || message.length - auth_packet.sizeof != header.data_length)
+	{
+		printf("Auth: bad packet (%u)\n", cast(uint)message.length);
+		return;
+	}
+	void[] data = message[auth_packet.sizeof .. $];
+	switch (header.type)
+	{
+		case AUTH_ADD_SERV:
+			addService(message, cast(char[])data, caps[0]);
+			break;
+		case AUTH_AUTH_USER:
+			if (data.length == user_auth.sizeof)
+				authUser(from, message, *cast(user_auth*)data.ptr);
+			else
+				printf("Auth: bad user\n");
+			break;
+		default:
+			printf("Auth: Cant handle %u (from %x, %u bytes)\n", header.type, from.id, header.data_length);
+			break;
+	}
+}
+
+/// Someone who can log in with a password
+void addUser(string name, string pass)
+{
+	auto u = new user(name);
+	userauth ua = { t: TYPE.ua_pass, pass: pass };
+	u.require_auth_or(ua);
+	auth_system.users[name] = u;
+}
+
+int main()
+{
+	set_description("Auth");
+	printf("This is Auth, I will be authenticate for you today\n");
+	addUser("tester", "imatester");
+	addUser("scott", "scottspass");
+	auto listener = new IPCListener;
+	align(8) ubyte[4096] data;
+	while (true)
+	{
+		cap_id from;
+		cap_id[10] caps;
+		size_t s = listener.recv(from, data, caps);
+		if (s > 0) // (it doesn't wait yet)
+			doPacket(from, data[0 .. s], caps);
+	}
+}

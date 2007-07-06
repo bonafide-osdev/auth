@@ -1,0 +1,29 @@
+//              ---- auth_mesgs.d ----
+// this source code (making up part of the auth engine)
+// is copyright 2006-2007 ScottNZ LTD, ALL RIGHTS RESERVED
+// this code is covered by the BGL (BFOS Global License)
+
+// What auth is sent, and sends: the same as libc's auth/auth.h, which says what
+// each is for
+module auth_mesgs;
+
+enum AUTH_AUTH_USER = 0xAA0;
+enum AUTH_ADD_SERV = 0xAA5;
+
+extern (C):
+
+struct auth_packet
+{
+	uint type;
+	uint data_length; // (without this header)
+}
+
+struct user_auth
+{
+	char[32] name; // (these are ended by a 0)
+	char[64] secret;
+	bool success;
+}
+
+// (as C has them)
+static assert(auth_packet.sizeof == 8 && user_auth.sizeof == 97);
