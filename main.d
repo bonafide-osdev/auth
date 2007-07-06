@@ -30,11 +30,16 @@ const(char)[] textIn(return const char[] field)
 	return null;
 }
 
+/// Who can add services: the first to do it (which is loader)
+__gshared cap_id parent;
+
 /// loader has told us about a program, with a cap for it
-void addService(void[] message, const char[] name, cap_id cap)
+void addService(cap_id from, void[] message, const char[] name, cap_id cap)
 {
+	if (parent.id == 0)
+		parent = from;
 	const length = cast(int)name.length;
-	if (cap.id == 0 || length == 0)
+	if (from != parent || cap.id == 0 || length == 0)
 	{
 		printf("Auth: bad service\n");
 		return;
@@ -50,6 +55,21 @@ void addService(void[] message, const char[] name, cap_id cap)
 	// It can talk to us from now on
 	if (!s.ipcTo.send(message))
 		printf("Auth: Couldn't talk to it\n");
+}
+
+/// Someone wants to talk to a service. The answer has a cap for it, if there's one
+void getService(cap_id from, ref auth_packet header, const char[] name)
+{
+	const length = cast(int)name.length;
+	auto s = name in auth_system.services;
+	const cap = s is null ? cap_id(0) : s.cap_clone();
+	if (cap.id == 0)
+		printf("Auth: cant find '%.*s'\n", length, name.ptr);
+	else
+		printf("Auth: found %.*s\n", length, name.ptr);
+	header.data_length = 0;
+	if (!(new IPC(from)).send((&header)[0 .. 1], cap.id == 0 ? null : (&cap)[0 .. 1]))
+		printf("Auth: Couldn't answer\n");
 }
 
 /// Is this really that user ?
@@ -83,7 +103,7 @@ void doPacket(cap_id from, void[] message, const cap_id[] caps)
 	switch (header.type)
 	{
 		case AUTH_ADD_SERV:
-			addService(message, cast(char[])data, caps[0]);
+			addService(from, message, cast(char[])data, caps[0]);
 			break;
 		case AUTH_AUTH_USER:
 			if (data.length == user_auth.sizeof)
@@ -91,18 +111,27 @@ void doPacket(cap_id from, void[] message, const cap_id[] caps)
 			else
 				printf("Auth: bad user\n");
 			break;
+		case AUTH_GET_SERVICE:
+			getService(from, *header, cast(char[])data);
+			break;
 		default:
 			printf("Auth: Cant handle %u (from %x, %u bytes)\n", header.type, from.id, header.data_length);
 			break;
 	}
 }
 
+/// They need this password
+userauth password(string pass)
+{
+	userauth ua = { t: TYPE.ua_pass, pass: pass };
+	return ua;
+}
+
 /// Someone who can log in with a password
 void addUser(string name, string pass)
 {
 	auto u = new user(name);
-	userauth ua = { t: TYPE.ua_pass, pass: pass };
-	u.require_auth_or(ua);
+	u.require_auth_or(password(pass));
 	auth_system.users[name] = u;
 }
 
@@ -111,6 +140,7 @@ int main()
 	set_description("Auth");
 	printf("This is Auth, I will be authenticate for you today\n");
 	addUser("tester", "imatester");
+	auth_system.users["tester"].require_auth_or(password("testpass")); // (this works too)
 	addUser("scott", "scottspass");
 	auto listener = new IPCListener;
 	align(8) ubyte[4096] data;

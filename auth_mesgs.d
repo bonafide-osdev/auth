@@ -9,6 +9,7 @@ module auth_mesgs;
 
 enum AUTH_AUTH_USER = 0xAA0;
 enum AUTH_ADD_SERV = 0xAA5;
+enum AUTH_GET_SERVICE = 0xA65;
 
 extern (C):
 
