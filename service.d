@@ -5,6 +5,7 @@
 
 module service;
 
+import auth_mesgs;
 import os.cap;
 import os.ipc;
 
@@ -20,10 +21,19 @@ class service
 		this.ipcTo = to;
 	}
 
-	/// A new cap for it, to give to someone (0: there isn't one)
+	/// A new cap for it, to give to someone (0: there isn't one). It's told about
+	/// it, so it knows that someone's coming
 	cap_id cap_clone()
 	{
 		cap_id[2] caps; // (the other's the service's)
-		return create_cap(ipcTo.cap, caps.ptr) ? caps[0] : cap_id(0);
+		if (!create_cap(ipcTo.cap, caps.ptr))
+			return cap_id(0);
+		auto asc = auth_service_cap(auth_packet(AUTH_SERVICE_CAP, cap_id.sizeof), caps[1]);
+		if (!ipcTo.send((&asc)[0 .. 1]))
+		{
+			cap_destroy(caps[0]);
+			return cap_id(0);
+		}
+		return caps[0];
 	}
 }
