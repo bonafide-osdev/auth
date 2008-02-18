@@ -22,13 +22,13 @@ class service
 	}
 
 	/// A new cap for it, to give to someone (0: there isn't one). It's told about
-	/// it, so it knows that someone's coming
-	cap_id cap_clone()
+	/// it, so it knows that someone's coming, and which user's they are
+	cap_id cap_clone(uint user)
 	{
 		cap_id[2] caps; // (the other's the service's)
 		if (!create_cap(ipcTo.cap, caps.ptr))
 			return cap_id(0);
-		auto asc = auth_service_cap(auth_packet(AUTH_SERVICE_CAP, cap_id.sizeof), caps[1]);
+		auto asc = auth_service_cap(auth_packet(AUTH_SERVICE_CAP, auth_service_cap.sizeof - auth_packet.sizeof), caps[1], user);
 		if (!ipcTo.send((&asc)[0 .. 1]))
 		{
 			cap_destroy(caps[0]);

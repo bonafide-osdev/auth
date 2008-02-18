@@ -103,14 +103,16 @@ private bool authenticate_userauth(ref const userauth ua, ref const tm now, cons
 class user
 {
 	string name;
+	uint uid; // (nobody else has this one)
 	port[] ports; // port access
 	mount[] mounts; // mount access
 	IPC sub; // for talking to this users sub-auth
 	private userauth ua; // the way this user can be authenticated (at first, they can't be)
 
-	this(string name)
+	this(string name, uint uid)
 	{
 		this.name = name;
+		this.uid = uid;
 	}
 
 	/// This is another way for them to log in

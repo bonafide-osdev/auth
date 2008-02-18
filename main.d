@@ -62,7 +62,7 @@ void getService(cap_id from, ref auth_packet header, const char[] name)
 {
 	const length = cast(int)name.length;
 	auto s = name in auth_system.services;
-	const cap = s is null ? cap_id(0) : s.cap_clone();
+	const cap = s is null ? cap_id(0) : s.cap_clone(auth_system.programs.get(from.id, 0));
 	if (cap.id == 0)
 		printf("Auth: cant find '%.*s'\n", length, name.ptr);
 	else
@@ -72,8 +72,8 @@ void getService(cap_id from, ref auth_packet header, const char[] name)
 		printf("Auth: Couldn't answer\n");
 }
 
-/// Is this really that user ?
-void authUser(cap_id from, void[] message, ref user_auth ua)
+/// Is this really that user ? If so, and the program wants to, it becomes them
+void authUser(cap_id from, void[] message, ref user_auth ua, bool become)
 {
 	const name = textIn(ua.name);
 	const secret = textIn(ua.secret);
@@ -84,6 +84,9 @@ void authUser(cap_id from, void[] message, ref user_auth ua)
 	}
 	auto u = name in auth_system.users;
 	ua.success = u !is null && u.authenticate(secret);
+	ua.uid = ua.success ? u.uid : 0;
+	if (ua.success && become)
+		auth_system.programs[from.id] = ua.uid;
 	ua.secret[] = 0;
 	printf("Auth: trying to identify '%s' was %s\n", ua.name.ptr, ua.success ? "successful".ptr : "a failure".ptr);
 	if (!(new IPC(from)).send(message))
@@ -106,8 +109,9 @@ void doPacket(cap_id from, void[] message, const cap_id[] caps)
 			addService(from, message, cast(char[])data, caps[0]);
 			break;
 		case AUTH_AUTH_USER:
+		case AUTH_BECOME_USER:
 			if (data.length == user_auth.sizeof)
-				authUser(from, message, *cast(user_auth*)data.ptr);
+				authUser(from, message, *cast(user_auth*)data.ptr, header.type == AUTH_BECOME_USER);
 			else
 				printf("Auth: bad user\n");
 			break;
@@ -130,7 +134,7 @@ userauth password(string pass)
 /// Someone who can log in with a password
 void addUser(string name, string pass)
 {
-	auto u = new user(name);
+	auto u = new user(name, cast(uint)auth_system.users.length + 1);
 	u.require_auth_or(password(pass));
 	auth_system.users[name] = u;
 }

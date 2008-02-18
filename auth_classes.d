@@ -14,6 +14,7 @@ struct auth_system_c
 {
 	service[string] services;
 	user[string] users;
+	uint[uint] programs; // the users (their uids) that programs have become, by the caps they talk to us with
 }
 
 __gshared auth_system_c auth_system;

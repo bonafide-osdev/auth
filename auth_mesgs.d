@@ -11,6 +11,7 @@ enum AUTH_AUTH_USER = 0xAA0;
 enum AUTH_ADD_SERV = 0xAA5;
 enum AUTH_GET_SERVICE = 0xA65;
 enum AUTH_SERVICE_CAP = 0xA5C;
+enum AUTH_BECOME_USER = 0xAB0;
 
 import os.cap;
 
@@ -26,14 +27,16 @@ struct auth_service_cap
 {
 	auth_packet header;
 	cap_id cap; // the service's end of it
+	uint user;
 }
 
 struct user_auth
 {
 	char[32] name; // (these are ended by a 0)
 	char[64] secret;
+	uint uid;
 	bool success;
 }
 
 // (as C has them)
-static assert(auth_packet.sizeof == 8 && auth_service_cap.sizeof == 12 && user_auth.sizeof == 97);
+static assert(auth_packet.sizeof == 8 && auth_service_cap.sizeof == 16 && user_auth.sizeof == 104);
