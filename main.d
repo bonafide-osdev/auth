@@ -18,6 +18,7 @@ import core.stdc.stdio : printf;
 import core.sys.bfos.os : set_description;
 import auth_classes;
 import auth_mesgs;
+import os.cap : cap_destroy;
 import os.ipc;
 import userfile : readUsers;
 
@@ -197,7 +198,10 @@ int main()
 		size_t s = listener.recv(from, data, caps);
 		if (s > 0) // (it doesn't wait yet)
 			doPacket(from, data[0 .. s], caps);
-		else if (from.id != 0) // (it's gone)
+		else if (from.id != 0) // (it's gone, but the cap is ours to free)
+		{
 			auth_system.programs.remove(from.id);
+			cap_destroy(from);
+		}
 	}
 }
