@@ -37,7 +37,11 @@ __gshared cap_id parent;
 void addService(cap_id from, void[] message, const char[] name, cap_id cap)
 {
 	if (parent.id == 0)
+	{
 		parent = from;
+		// Programs can ask it to start others
+		auth_system.services["loader"] = new service("loader", new IPC(from));
+	}
 	const length = cast(int)name.length;
 	if (from != parent || cap.id == 0 || length == 0)
 	{
@@ -54,6 +58,24 @@ void addService(cap_id from, void[] message, const char[] name, cap_id cap)
 	printf("Auth: new service is '%.*s'\n", length, name.ptr);
 	// It can talk to us from now on
 	if (!s.ipcTo.send(message))
+		printf("Auth: Couldn't talk to it\n");
+}
+
+/// loader is starting a program for a user, with a cap for it
+void addProgram(cap_id from, uint uid, cap_id cap)
+{
+	bool known;
+	foreach (u; auth_system.users)
+		known = known || u.uid == uid;
+	if (from != parent || cap.id == 0 || !known)
+	{
+		printf("Auth: bad program\n");
+		return;
+	}
+	auth_system.programs[cap.id] = uid;
+	// It can talk to us from now on
+	auto hello = auth_packet(AUTH_ADD_SERV, 0);
+	if (!(new IPC(cap)).send((&hello)[0 .. 1]))
 		printf("Auth: Couldn't talk to it\n");
 }
 
@@ -108,6 +130,12 @@ void doPacket(cap_id from, void[] message, const cap_id[] caps)
 		case AUTH_ADD_SERV:
 			addService(from, message, cast(char[])data, caps[0]);
 			break;
+		case AUTH_ADD_PROGRAM:
+			if (data.length == auth_add_program.sizeof)
+				addProgram(from, (cast(auth_add_program*)data.ptr).user, caps[0]);
+			else
+				printf("Auth: bad program\n");
+			break;
 		case AUTH_AUTH_USER:
 		case AUTH_BECOME_USER:
 			if (data.length == user_auth.sizeof)
@@ -155,5 +183,7 @@ int main()
 		size_t s = listener.recv(from, data, caps);
 		if (s > 0) // (it doesn't wait yet)
 			doPacket(from, data[0 .. s], caps);
+		else if (from.id != 0) // (it's gone)
+			auth_system.programs.remove(from.id);
 	}
 }

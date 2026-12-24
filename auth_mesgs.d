@@ -9,6 +9,7 @@ module auth_mesgs;
 
 enum AUTH_AUTH_USER = 0xAA0;
 enum AUTH_ADD_SERV = 0xAA5;
+enum AUTH_ADD_PROGRAM = 0xAA6;
 enum AUTH_GET_SERVICE = 0xA65;
 enum AUTH_SERVICE_CAP = 0xA5C;
 enum AUTH_BECOME_USER = 0xAB0;
@@ -27,6 +28,11 @@ struct auth_service_cap
 {
 	auth_packet header;
 	cap_id cap; // the service's end of it
+	uint user;
+}
+
+struct auth_add_program
+{
 	uint user;
 }
 
