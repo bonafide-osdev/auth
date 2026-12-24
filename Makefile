@@ -1,7 +1,7 @@
 MODULE_NAME = auth
 C_CODE =
 ASM_CODE =
-D_CODE = main.d auth_classes.d auth_mesgs.d service.d user.d
+D_CODE = main.d auth_classes.d auth_mesgs.d service.d user.d userfile.d
 CLEAN = 
 ALL_TARGETS =
 

@@ -13,6 +13,7 @@ enum AUTH_ADD_PROGRAM = 0xAA6;
 enum AUTH_GET_SERVICE = 0xA65;
 enum AUTH_SERVICE_CAP = 0xA5C;
 enum AUTH_BECOME_USER = 0xAB0;
+enum AUTH_GET_MOUNT = 0xAB5;
 
 import os.cap;
 
@@ -44,5 +45,16 @@ struct user_auth
 	bool success;
 }
 
+struct auth_get_mount
+{
+	uint user;
+	uint index;
+	uint permissions;
+	char[16] name; // (and so are these)
+	char[16] disk;
+	char[128] path;
+}
+
 // (as C has them)
-static assert(auth_packet.sizeof == 8 && auth_service_cap.sizeof == 16 && user_auth.sizeof == 104);
+static assert(auth_packet.sizeof == 8 && auth_service_cap.sizeof == 16 && user_auth.sizeof == 104
+		&& auth_get_mount.sizeof == 172);

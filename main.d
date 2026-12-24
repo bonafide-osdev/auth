@@ -19,7 +19,7 @@ import core.sys.bfos.os : set_description;
 import auth_classes;
 import auth_mesgs;
 import os.ipc;
-import user : TYPE, userauth;
+import userfile : readUsers;
 
 /// The text of a field that's ended by a 0 (null if it isn't)
 const(char)[] textIn(return const char[] field)
@@ -115,6 +115,31 @@ void authUser(cap_id from, void[] message, ref user_auth ua, bool become)
 		printf("Auth: Couldn't answer\n");
 }
 
+/// VFS wants to know about one of a user's mount points
+void getMount(cap_id from, void[] message, ref auth_get_mount agm)
+{
+	void set(char[] field, string text)
+	{
+		field[] = 0;
+		field[0 .. text.length] = text[]; // (they fit: see userfile.d)
+	}
+
+	const index = agm.index;
+	agm.permissions = 0;
+	auto vfs = "vfs" in auth_system.services;
+	if (vfs !is null && vfs.ipcTo.cap == from) // (it isn't for anyone else)
+		foreach (u; auth_system.users)
+			if (u.uid == agm.user && index < u.mounts.length)
+			{
+				agm.permissions = u.mounts[index].permissions;
+				set(agm.name, u.mounts[index].name);
+				set(agm.disk, u.mounts[index].dname);
+				set(agm.path, u.mounts[index].path);
+			}
+	if (!(new IPC(from)).send(message))
+		printf("Auth: Couldn't answer\n");
+}
+
 /// Deal with a message, who it's from, and the caps that came with it
 void doPacket(cap_id from, void[] message, const cap_id[] caps)
 {
@@ -146,34 +171,23 @@ void doPacket(cap_id from, void[] message, const cap_id[] caps)
 		case AUTH_GET_SERVICE:
 			getService(from, *header, cast(char[])data);
 			break;
+		case AUTH_GET_MOUNT:
+			if (data.length == auth_get_mount.sizeof)
+				getMount(from, message, *cast(auth_get_mount*)data.ptr);
+			else
+				printf("Auth: bad mount\n");
+			break;
 		default:
 			printf("Auth: Cant handle %u (from %x, %u bytes)\n", header.type, from.id, header.data_length);
 			break;
 	}
 }
 
-/// They need this password
-userauth password(string pass)
-{
-	userauth ua = { t: TYPE.ua_pass, pass: pass };
-	return ua;
-}
-
-/// Someone who can log in with a password
-void addUser(string name, string pass)
-{
-	auto u = new user(name, cast(uint)auth_system.users.length + 1);
-	u.require_auth_or(password(pass));
-	auth_system.users[name] = u;
-}
-
 int main()
 {
 	set_description("Auth");
 	printf("This is Auth, I will be authenticate for you today\n");
-	addUser("tester", "imatester");
-	auth_system.users["tester"].require_auth_or(password("testpass")); // (this works too)
-	addUser("scott", "scottspass");
+	auth_system.users = readUsers();
 	auto listener = new IPCListener;
 	align(8) ubyte[4096] data;
 	while (true)

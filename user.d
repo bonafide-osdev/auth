@@ -45,17 +45,18 @@ struct port
 }
 
 /// where mount points actually connect to
-// each user has thier own independant mount point mapping
-// will need more details
-// need to make it easily passable to VFS on request
+// each user has thier own independant mount point mapping, and can't use any others. VFS
+// gets them (see auth/auth.h's auth_get_mount)
 struct mount
 {
-	uint device; // device | partition
-	uint permissions; // CHANGE | WRITE | READ
-	string dname; // global-devmgr name of the driver
-	string name; // :name: MP-access name
-	string path; // rest of the path on the device/partition
+	uint permissions; // WRITE | READ
+	string dname; // what the disk is called (or the file system, if it isn't on one)
+	string name; // :name: MP-access name ("*": all that there are, by their own names)
+	string path; // the directory on it that this is
 }
+
+enum MOUNT_READ = 1;
+enum MOUNT_WRITE = 2;
 
 /// Check one part of a user's authentication tree
 private bool authenticate_userauth(ref const userauth ua, ref const tm now, const char[] pass)
