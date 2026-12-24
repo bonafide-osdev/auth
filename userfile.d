@@ -8,6 +8,7 @@
 module userfile;
 
 import core.stdc.stdio : printf;
+import auth_mesgs : AUTH_RIGHT_NETWORK;
 import user : mount, MOUNT_READ, MOUNT_WRITE, TYPE, user, userauth;
 
 private extern (C) nothrow @nogc
@@ -142,6 +143,12 @@ user[string] readUsers()
 		}
 		else if (what == "mount" && current !is null)
 			ok = ok && addMount(current, first, second, third);
+		else if (what == "allow" && current !is null)
+		{
+			ok = ok && first == "network" && second == "";
+			if (ok)
+				current.rights |= AUTH_RIGHT_NETWORK;
+		}
 		else
 			ok = false;
 		if (!ok)

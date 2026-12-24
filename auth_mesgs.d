@@ -15,6 +15,8 @@ enum AUTH_SERVICE_CAP = 0xA5C;
 enum AUTH_BECOME_USER = 0xAB0;
 enum AUTH_GET_MOUNT = 0xAB5;
 
+enum AUTH_RIGHT_NETWORK = 1;
+
 import os.cap;
 
 extern (C):
@@ -30,6 +32,7 @@ struct auth_service_cap
 	auth_packet header;
 	cap_id cap; // the service's end of it
 	uint user;
+	uint rights; // AUTH_RIGHT_*
 }
 
 struct auth_add_program
@@ -56,5 +59,5 @@ struct auth_get_mount
 }
 
 // (as C has them)
-static assert(auth_packet.sizeof == 8 && auth_service_cap.sizeof == 16 && user_auth.sizeof == 104
+static assert(auth_packet.sizeof == 8 && auth_service_cap.sizeof == 20 && user_auth.sizeof == 104
 		&& auth_get_mount.sizeof == 172);

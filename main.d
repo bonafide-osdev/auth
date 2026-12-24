@@ -85,7 +85,12 @@ void getService(cap_id from, ref auth_packet header, const char[] name)
 {
 	const length = cast(int)name.length;
 	auto s = name in auth_system.services;
-	const cap = s is null ? cap_id(0) : s.cap_clone(auth_system.programs.get(from.id, 0));
+	const uid = auth_system.programs.get(from.id, 0);
+	uint rights = 0;
+	foreach (u; auth_system.users)
+		if (u.uid == uid)
+			rights = u.rights;
+	const cap = s is null ? cap_id(0) : s.cap_clone(uid, rights);
 	if (cap.id == 0)
 		printf("Auth: cant find '%.*s'\n", length, name.ptr);
 	else

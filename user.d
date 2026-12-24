@@ -107,6 +107,7 @@ class user
 	uint uid; // (nobody else has this one)
 	port[] ports; // port access
 	mount[] mounts; // mount access
+	uint rights; // what else they can do (AUTH_RIGHT_*). Services are told
 	IPC sub; // for talking to this users sub-auth
 	private userauth ua; // the way this user can be authenticated (at first, they can't be)
 
