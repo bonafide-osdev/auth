@@ -16,6 +16,7 @@ enum AUTH_BECOME_USER = 0xAB0;
 enum AUTH_GET_MOUNT = 0xAB5;
 
 enum AUTH_RIGHT_NETWORK = 1;
+enum AUTH_RIGHT_DRIVERS = 2;
 
 import os.cap;
 
