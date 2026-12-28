@@ -80,7 +80,28 @@ void addProgram(cap_id from, uint uid, cap_id cap)
 		printf("Auth: Couldn't talk to it\n");
 }
 
-/// Someone wants to talk to a service. The answer has a cap for it, if there's one
+/// Is this one of the programs that loader started as part of the system, for no user ?
+bool isSystem(cap_id from)
+{
+	if (from.id in auth_system.programs)
+		return false;
+	if (from == parent)
+		return true;
+	foreach (s; auth_system.services)
+		if (s.ipcTo.cap == from)
+			return true;
+	return false;
+}
+
+/// Can they use this service ? devmgr is for the hardware, which users only have through the others
+bool isAllowed(cap_id from, const char[] name, uint rights)
+{
+	if (isSystem(from))
+		return true;
+	return from.id in auth_system.programs && (name != "devmgr" || (rights & AUTH_RIGHT_DRIVERS) != 0);
+}
+
+/// Someone wants to talk to a service. The answer has a cap for it, if there's one that they can use
 void getService(cap_id from, ref auth_packet header, const char[] name)
 {
 	const length = cast(int)name.length;
@@ -90,8 +111,11 @@ void getService(cap_id from, ref auth_packet header, const char[] name)
 	foreach (u; auth_system.users)
 		if (u.uid == uid)
 			rights = u.rights;
-	const cap = s is null ? cap_id(0) : s.cap_clone(uid, rights);
-	if (cap.id == 0)
+	const allowed = isAllowed(from, name, rights);
+	const cap = s is null || !allowed ? cap_id(0) : s.cap_clone(uid, rights);
+	if (!allowed)
+		printf("Auth: user %u can't have '%.*s'\n", uid, length, name.ptr);
+	else if (cap.id == 0)
 		printf("Auth: cant find '%.*s'\n", length, name.ptr);
 	else
 		printf("Auth: found %.*s\n", length, name.ptr);
