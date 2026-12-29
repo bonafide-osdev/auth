@@ -1,7 +1,7 @@
 //              ---- userfile.d ----
 // this source code (making up part of the auth engine)
-// is copyright 2007 ScottNZ LTD, ALL RIGHTS RESERVED
-// this code is covered by the BGL (BFOS Global License)
+// is copyright 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
 
 /// The users are in a file that the boot loader has loaded: users.txt, which says how
 /// it's written. (Every disk needs auth before anyone can read it)
