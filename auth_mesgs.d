@@ -1,6 +1,6 @@
 //              ---- auth_mesgs.d ----
 // this source code (making up part of the auth engine)
-// is copyright 2006-2007 ScottNZ LTD, ALL RIGHTS RESERVED
+// is copyright 2006-2007 Scott Parlane, ALL RIGHTS RESERVED
 // this code is covered by the BGL (BFOS Global License)
 
 // What auth is sent, and sends: the same as libc's auth/auth.h, which says what
