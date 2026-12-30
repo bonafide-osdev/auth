@@ -9,11 +9,19 @@ module auth_classes;
 public import service : service;
 public import user : user;
 
+/// A service that a user's program is, for their other programs
+struct user_service
+{
+	uint uid;
+	service s;
+}
+
 /// Everything that we know about, by name
 struct auth_system_c
 {
 	service[string] services;
 	user[string] users;
+	user_service[] offered;
 	uint[uint] programs; // the users (their uids) that programs have become, by the caps they talk to us with
 }
 

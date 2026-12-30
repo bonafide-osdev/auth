@@ -14,6 +14,7 @@ enum AUTH_GET_SERVICE = 0xA65;
 enum AUTH_SERVICE_CAP = 0xA5C;
 enum AUTH_BECOME_USER = 0xAB0;
 enum AUTH_GET_MOUNT = 0xAB5;
+enum AUTH_OFFER_SERVICE = 0xAA7;
 
 enum AUTH_RIGHT_NETWORK = 1;
 enum AUTH_RIGHT_DRIVERS = 2;
@@ -34,6 +35,12 @@ struct auth_service_cap
 	cap_id cap; // the service's end of it
 	uint user;
 	uint rights; // AUTH_RIGHT_*
+}
+
+struct auth_offered
+{
+	auth_packet header;
+	uint ok;
 }
 
 struct auth_add_program
