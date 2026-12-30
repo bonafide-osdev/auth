@@ -101,12 +101,50 @@ bool isAllowed(cap_id from, const char[] name, uint rights)
 	return from.id in auth_system.programs && (name != "devmgr" || (rights & AUTH_RIGHT_DRIVERS) != 0);
 }
 
+/// This user's service with this name (null: they haven't got one)
+service offeredTo(uint uid, const char[] name)
+{
+	foreach (o; auth_system.offered)
+		if (o.uid == uid && o.s.name == name)
+			return o.s;
+	return null;
+}
+
+/// This program isn't any user's service now
+void dropOffered(cap_id from)
+{
+	user_service[] left;
+	foreach (o; auth_system.offered)
+		if (o.s.ipcTo.cap != from)
+			left ~= o;
+	if (left.length != auth_system.offered.length)
+		auth_system.offered = left;
+}
+
+/// A user's program is a service for their others. It can't take the place of one of the system's, or be more than a few
+void offerService(cap_id from, const char[] name)
+{
+	enum most = 8;
+	const uid = auth_system.programs.get(from.id, 0);
+	uint has = 0;
+	foreach (o; auth_system.offered)
+		has += o.s.ipcTo.cap == from ? 1 : 0;
+	const ok = uid != 0 && name.length > 0 && has < most && name !in auth_system.services && offeredTo(uid, name) is null;
+	if (ok)
+		auth_system.offered ~= user_service(uid, new service(name.idup, new IPC(from)));
+	printf("Auth: user %u's '%.*s' %s\n", uid, cast(int)name.length, name.ptr, ok ? "is a service".ptr : "can't be a service".ptr);
+	auto answer = auth_offered(auth_packet(AUTH_OFFER_SERVICE, auth_offered.sizeof - auth_packet.sizeof), ok);
+	if (!(new IPC(from)).send((&answer)[0 .. 1]))
+		printf("Auth: Couldn't answer\n");
+}
+
 /// Someone wants to talk to a service. The answer has a cap for it, if there's one that they can use
 void getService(cap_id from, ref auth_packet header, const char[] name)
 {
 	const length = cast(int)name.length;
-	auto s = name in auth_system.services;
 	const uid = auth_system.programs.get(from.id, 0);
+	auto systems = name in auth_system.services;
+	auto s = systems !is null ? *systems : uid != 0 ? offeredTo(uid, name) : null;
 	uint rights = 0;
 	foreach (u; auth_system.users)
 		if (u.uid == uid)
@@ -138,7 +176,10 @@ void authUser(cap_id from, void[] message, ref user_auth ua, bool become)
 	ua.success = u !is null && u.authenticate(secret);
 	ua.uid = ua.success ? u.uid : 0;
 	if (ua.success && become)
+	{
+		dropOffered(from); // (those were the other user's)
 		auth_system.programs[from.id] = ua.uid;
+	}
 	ua.secret[] = 0;
 	printf("Auth: trying to identify '%s' was %s\n", ua.name.ptr, ua.success ? "successful".ptr : "a failure".ptr);
 	if (!(new IPC(from)).send(message))
@@ -201,6 +242,9 @@ void doPacket(cap_id from, void[] message, const cap_id[] caps)
 		case AUTH_GET_SERVICE:
 			getService(from, *header, cast(char[])data);
 			break;
+		case AUTH_OFFER_SERVICE:
+			offerService(from, cast(char[])data);
+			break;
 		case AUTH_GET_MOUNT:
 			if (data.length == auth_get_mount.sizeof)
 				getMount(from, message, *cast(auth_get_mount*)data.ptr);
@@ -230,6 +274,7 @@ int main()
 		else if (from.id != 0) // (it's gone, but the cap is ours to free)
 		{
 			auth_system.programs.remove(from.id);
+			dropOffered(from);
 			cap_destroy(from);
 		}
 	}
