@@ -186,6 +186,23 @@ void authUser(cap_id from, void[] message, ref user_auth ua, bool become)
 		printf("Auth: Couldn't answer\n");
 }
 
+/// Who's called this, or what's this one called ?
+void userName(cap_id from, void[] message, ref auth_user_name aun)
+{
+	const name = textIn(aun.name);
+	const uid = aun.uid;
+	aun.uid = 0;
+	foreach (u; auth_system.users)
+		if (uid != 0 ? u.uid == uid : name !is null && u.name == name)
+		{
+			aun.uid = u.uid;
+			aun.name[] = 0;
+			aun.name[0 .. u.name.length] = u.name[]; // (it fits: see userfile.d)
+		}
+	if (!(new IPC(from)).send(message))
+		printf("Auth: Couldn't answer\n");
+}
+
 /// VFS wants to know about one of a user's mount points
 void getMount(cap_id from, void[] message, ref auth_get_mount agm)
 {
@@ -244,6 +261,12 @@ void doPacket(cap_id from, void[] message, const cap_id[] caps)
 			break;
 		case AUTH_OFFER_SERVICE:
 			offerService(from, cast(char[])data);
+			break;
+		case AUTH_USER_NAME:
+			if (data.length == auth_user_name.sizeof)
+				userName(from, message, *cast(auth_user_name*)data.ptr);
+			else
+				printf("Auth: bad name\n");
 			break;
 		case AUTH_GET_MOUNT:
 			if (data.length == auth_get_mount.sizeof)
