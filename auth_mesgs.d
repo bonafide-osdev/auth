@@ -15,6 +15,7 @@ enum AUTH_SERVICE_CAP = 0xA5C;
 enum AUTH_BECOME_USER = 0xAB0;
 enum AUTH_GET_MOUNT = 0xAB5;
 enum AUTH_OFFER_SERVICE = 0xAA7;
+enum AUTH_USER_NAME = 0xAA9;
 
 enum AUTH_RIGHT_NETWORK = 1;
 enum AUTH_RIGHT_DRIVERS = 2;
@@ -56,6 +57,12 @@ struct user_auth
 	bool success;
 }
 
+struct auth_user_name
+{
+	uint uid;
+	char[32] name; // (and so is this)
+}
+
 struct auth_get_mount
 {
 	uint user;
@@ -68,4 +75,4 @@ struct auth_get_mount
 
 // (as C has them)
 static assert(auth_packet.sizeof == 8 && auth_service_cap.sizeof == 20 && user_auth.sizeof == 104
-		&& auth_get_mount.sizeof == 172);
+		&& auth_user_name.sizeof == 36 && auth_get_mount.sizeof == 172);
