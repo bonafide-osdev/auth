@@ -150,6 +150,13 @@ user[string] readUsers()
 			if (ok)
 				current.rights |= right;
 		}
+		else if (what == "lock" && current !is null)
+		{
+			const minutes = number(first); // (0: it isn't one)
+			ok = ok && second == "" && (first == "never" || (minutes != 0 && minutes <= 1_000_000));
+			if (ok)
+				current.lockAfter = minutes * 60;
+		}
 		else
 			ok = false;
 		if (!ok)

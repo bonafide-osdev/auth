@@ -203,6 +203,24 @@ void userName(cap_id from, void[] message, ref auth_user_name aun)
 		printf("Auth: Couldn't answer\n");
 }
 
+/// How long until a screen that they've left is locked ? Users can say so for themselves, and only the system can ask about others
+void lockTime(cap_id from, void[] message, ref auth_lock_time alt)
+{
+	const self = auth_system.programs.get(from.id, 0);
+	const uid = self != 0 ? self : isSystem(from) ? alt.user : 0;
+	alt.user = 0;
+	foreach (u; auth_system.users)
+		if (uid != 0 && u.uid == uid)
+		{
+			if (alt.set && self != 0)
+				u.lockAfter = alt.seconds == 0 || alt.seconds > AUTH_LOCK_LEAST ? alt.seconds : AUTH_LOCK_LEAST;
+			alt.user = uid;
+			alt.seconds = u.lockAfter;
+		}
+	if (!(new IPC(from)).send(message))
+		printf("Auth: Couldn't answer\n");
+}
+
 /// VFS wants to know about one of a user's mount points
 void getMount(cap_id from, void[] message, ref auth_get_mount agm)
 {
@@ -267,6 +285,12 @@ void doPacket(cap_id from, void[] message, const cap_id[] caps)
 				userName(from, message, *cast(auth_user_name*)data.ptr);
 			else
 				printf("Auth: bad name\n");
+			break;
+		case AUTH_LOCK_TIME:
+			if (data.length == auth_lock_time.sizeof)
+				lockTime(from, message, *cast(auth_lock_time*)data.ptr);
+			else
+				printf("Auth: bad lock\n");
 			break;
 		case AUTH_GET_MOUNT:
 			if (data.length == auth_get_mount.sizeof)
