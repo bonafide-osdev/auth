@@ -34,6 +34,13 @@ const(char)[] textIn(return const char[] field)
 /// Who can add services: the first to do it (which is loader)
 __gshared cap_id parent;
 
+/// Has this service ? We mightn't have been told yet, if loader has already started it again
+bool hasEnded(service s)
+{
+	auto hello = auth_packet(AUTH_ADD_SERV, 0);
+	return !s.ipcTo.send((&hello)[0 .. 1]); // (it's had one of these, and it means nothing now)
+}
+
 /// loader has told us about a program, with a cap for it
 void addService(cap_id from, void[] message, const char[] name, cap_id cap)
 {
@@ -49,10 +56,13 @@ void addService(cap_id from, void[] message, const char[] name, cap_id cap)
 		printf("Auth: bad service\n");
 		return;
 	}
-	if (name in auth_system.services)
+	if (auto old = name in auth_system.services)
 	{
-		printf("Auth: double up on services (%.*s)\n", length, name.ptr);
-		return;
+		if (old.ipcTo !is null && !hasEnded(*old))
+		{
+			printf("Auth: double up on services (%.*s)\n", length, name.ptr);
+			return;
+		}
 	}
 	auto s = new service(name.idup, new IPC(cap));
 	auth_system.services[s.name] = s;
@@ -88,7 +98,7 @@ bool isSystem(cap_id from)
 	if (from == parent)
 		return true;
 	foreach (s; auth_system.services)
-		if (s.ipcTo.cap == from)
+		if (s.ipcTo !is null && s.ipcTo.cap == from)
 			return true;
 	return false;
 }
@@ -233,7 +243,7 @@ void getMount(cap_id from, void[] message, ref auth_get_mount agm)
 	const index = agm.index;
 	agm.permissions = 0;
 	auto vfs = "vfs" in auth_system.services;
-	if (vfs !is null && vfs.ipcTo.cap == from) // (it isn't for anyone else)
+	if (vfs !is null && vfs.ipcTo !is null && vfs.ipcTo.cap == from) // (it isn't for anyone else)
 		foreach (u; auth_system.users)
 			if (u.uid == agm.user && index < u.mounts.length)
 			{
@@ -322,6 +332,12 @@ int main()
 		{
 			auth_system.programs.remove(from.id);
 			dropOffered(from);
+			foreach (known; auth_system.services)
+				if (known.ipcTo !is null && known.ipcTo.cap == from)
+				{
+					printf("Auth: '%.*s' has ended\n", cast(int)known.name.length, known.name.ptr);
+					known.ipcTo = null;
+				}
 			cap_destroy(from);
 		}
 	}

@@ -13,7 +13,7 @@ import os.ipc;
 class service
 {
 	string name;
-	IPC ipcTo; // how to contact it
+	IPC ipcTo; // how to contact it (null: it has ended. Nothing else can have its name: loader could start it again)
 
 	this(string name, IPC to)
 	{
@@ -27,7 +27,7 @@ class service
 	cap_id cap_clone(uint user, uint rights)
 	{
 		cap_id[2] caps; // (the other's the service's)
-		if (!create_cap(ipcTo.cap, caps.ptr))
+		if (ipcTo is null || !create_cap(ipcTo.cap, caps.ptr))
 			return cap_id(0);
 		auto asc = auth_service_cap(auth_packet(AUTH_SERVICE_CAP, auth_service_cap.sizeof - auth_packet.sizeof), caps[1], user, rights);
 		if (!ipcTo.send((&asc)[0 .. 1]))
