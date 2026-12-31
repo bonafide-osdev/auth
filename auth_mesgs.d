@@ -16,6 +16,8 @@ enum AUTH_BECOME_USER = 0xAB0;
 enum AUTH_GET_MOUNT = 0xAB5;
 enum AUTH_OFFER_SERVICE = 0xAA7;
 enum AUTH_USER_NAME = 0xAA9;
+enum AUTH_LOCK_TIME = 0xAB7;
+enum AUTH_LOCK_LEAST = 5;
 
 enum AUTH_RIGHT_NETWORK = 1;
 enum AUTH_RIGHT_DRIVERS = 2;
@@ -63,6 +65,13 @@ struct auth_user_name
 	char[32] name; // (and so is this)
 }
 
+struct auth_lock_time
+{
+	uint user;
+	uint seconds;
+	uint set;
+}
+
 struct auth_get_mount
 {
 	uint user;
@@ -75,4 +84,4 @@ struct auth_get_mount
 
 // (as C has them)
 static assert(auth_packet.sizeof == 8 && auth_service_cap.sizeof == 20 && user_auth.sizeof == 104
-		&& auth_user_name.sizeof == 36 && auth_get_mount.sizeof == 172);
+		&& auth_user_name.sizeof == 36 && auth_lock_time.sizeof == 12 && auth_get_mount.sizeof == 172);

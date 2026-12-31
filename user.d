@@ -108,6 +108,7 @@ class user
 	port[] ports; // port access
 	mount[] mounts; // mount access
 	uint rights; // what else they can do (AUTH_RIGHT_*). Services are told
+	uint lockAfter = 10 * 60; // how long a screen that they've left takes to be locked, in seconds (0: it isn't)
 	IPC sub; // for talking to this users sub-auth
 	private userauth ua; // the way this user can be authenticated (at first, they can't be)
 
