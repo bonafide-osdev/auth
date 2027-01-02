@@ -57,6 +57,7 @@ struct user_auth
 	char[64] secret;
 	uint uid;
 	bool success;
+	uint wait; // (seconds)
 }
 
 struct auth_user_name
@@ -83,5 +84,5 @@ struct auth_get_mount
 }
 
 // (as C has them)
-static assert(auth_packet.sizeof == 8 && auth_service_cap.sizeof == 20 && user_auth.sizeof == 104
+static assert(auth_packet.sizeof == 8 && auth_service_cap.sizeof == 20 && user_auth.sizeof == 108
 		&& auth_user_name.sizeof == 36 && auth_lock_time.sizeof == 12 && auth_get_mount.sizeof == 172);

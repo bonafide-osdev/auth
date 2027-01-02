@@ -18,6 +18,7 @@ import core.stdc.stdio : printf;
 import core.sys.bfos.os : set_description;
 import auth_classes;
 import auth_mesgs;
+import guesses : toWait, wasRight, wasWrong;
 import os.cap : cap_destroy;
 import os.ipc;
 import userfile : readUsers;
@@ -182,8 +183,18 @@ void authUser(cap_id from, void[] message, ref user_auth ua, bool become)
 		printf("Auth: bad user\n");
 		return;
 	}
+	const asker = auth_system.programs.get(from.id, 0);
 	auto u = name in auth_system.users;
-	ua.success = u !is null && u.authenticate(secret);
+	ua.wait = toWait(asker, name);
+	const looks = ua.wait == 0;
+	ua.success = looks && u !is null && u.authenticate(secret);
+	if (ua.success)
+		wasRight(asker, name);
+	else if (looks)
+	{
+		wasWrong(asker, name); // (and if there's nobody called that, so it doesn't say so)
+		ua.wait = toWait(asker, name);
+	}
 	ua.uid = ua.success ? u.uid : 0;
 	if (ua.success && become)
 	{
@@ -191,7 +202,7 @@ void authUser(cap_id from, void[] message, ref user_auth ua, bool become)
 		auth_system.programs[from.id] = ua.uid;
 	}
 	ua.secret[] = 0;
-	printf("Auth: trying to identify '%s' was %s\n", ua.name.ptr, ua.success ? "successful".ptr : "a failure".ptr);
+	printf("Auth: trying to identify '%s' was %s\n", ua.name.ptr, ua.success ? "successful".ptr : looks ? "a failure".ptr : "too soon".ptr);
 	if (!(new IPC(from)).send(message))
 		printf("Auth: Couldn't answer\n");
 }
